@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Ajustes generales — Administración{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Ajustes generales del álbum</h1>
+    <p class="subtitle">Personaliza los textos de bienvenida, subtítulos y mensajes visibles del cuaderno.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+<section class="paper-surface" style="padding:var(--space-5); margin-bottom:var(--space-5);">
+  <form method="post" action="{{ url_for('admin.settings') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="save_settings">
+
+    <div class="form-group">
+      <label class="form-label" for="setTitle">Título del álbum</label>
+      <input id="setTitle" name="album_title" type="text" class="form-control" required value="{{ settings.album_title }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="setSub">Subtítulo de la portada</label>
+      <input id="setSub" name="album_subtitle" type="text" class="form-control" required value="{{ settings.album_subtitle }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="setNote">Frase emotiva de bienvenida</label>
+      <input id="setNote" name="welcome_note" type="text" class="form-control" required value="{{ settings.welcome_note }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="setCoverCap">Leyenda del marco Polaroid de portada</label>
+      <input id="setCoverCap" name="featured_cover_caption" type="text" class="form-control" value="{{ settings.featured_cover_caption }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="setNotice">Aviso en vista pública de solo lectura</label>
+      <input id="setNotice" name="public_notice" type="text" class="form-control" value="{{ settings.public_notice }}">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar ajustes</button>
+  </form>
+</section>
+
+{% if demo_count > 0 %}
+  <section class="paper-surface paper-surface--pink" style="padding:var(--space-5);">
+    <h2 class="section-title">Datos de demostración detectados ({{ demo_count }})</h2>
+    <p style="margin-top:0;">
+      Existen recuerdos de ejemplo marcados con <code>is_demo=True</code>. Antes de entregar o subir recuerdos reales, puedes borrarlos todos con un clic sin afectar ningún contenido real.
+    </p>
+    <form method="post" action="{{ url_for('admin.settings') }}" data-confirm="¿Eliminar todos los datos de demostración?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="clear_demo">
+      <button type="submit" class="btn btn-danger">{{ icon('trash', 'sm') }} Eliminar todos los datos de demostración</button>
+    </form>
+  </section>
+{% endif %}
+{% endblock %}

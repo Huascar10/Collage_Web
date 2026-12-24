@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}{{ 'Editar recuerdo' if mode == 'edit' else 'Nuevo recuerdo' }} — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div style="max-width:820px; margin:0 auto;">
+  <div class="page-header">
+    <div class="page-header__lead">
+      <h1 class="page-title">
+        {{ 'Editar recuerdo' if mode == 'edit' else 'Guardar un nuevo recuerdo' }}
+      </h1>
+      <p class="subtitle">
+        {{ 'Ajusta los detalles, fotografías o el estado de esta página del álbum.' if mode == 'edit' else 'Escribe lo ocurrido, añade fotografías y cuenta por qué este instante merece quedarse para siempre.' }}
+      </p>
+    </div>
+    <a href="{{ url_for('public.memory_detail', memory_id=memory.id) if mode == 'edit' else url_for('public.feed') }}" class="btn btn-ghost">
+      {{ icon('chevron-left', 'sm') }} Volver
+    </a>
+  </div>
+
+  <form
+    id="memoryForm"
+    method="post"
+    enctype="multipart/form-data"
+    class="paper-surface paper-surface--folded {{ 'cat-peeking-card' if assets_available.cat_peeking else '' }}"
+    style="padding:clamp(1.25rem, 3.5vw, 2.3rem);"
+    data-mode="{{ mode }}"
+    data-max-photo-mb="{{ max_photo_mb }}"
+    data-max-photos="{{ max_photos_per_memory }}"
+  >
+    {% if assets_available.cat_peeking %}
+      <img src="{{ url_for('static', filename='assets/decorations/cat-peeking.png') }}" alt="" class="cat-peeking-deco" aria-hidden="true">
+    {% endif %}
+    <span class="washi-tape washi-tape--yellow" aria-hidden="true"></span>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="client_operation_id" id="clientOperationId" value="">
+    {% if mode == 'edit' and memory and memory.updated_at %}
+      <input type="hidden" name="expected_updated_at" value="{{ memory.updated_at.isoformat() }}">
+    {% endif %}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="memTitle">1. Título del recuerdo *</label>
+        <input
+          id="memTitle"
+          name="title"
+          type="text"
+          class="form-control"
+          required
+          minlength="2"
+          maxlength="160"
+          placeholder="Ej. Tarde de lluvia y café interminable"
+          value="{{ form_data.get('title', memory.title if memory else '') }}"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="memDate">2. Fecha en que ocurrió *</label>
+        <input
+          id="memDate"
+          name="event_date"
+          type="date"
+          class="form-control"
+          required
+          value="{{ form_data.get('event_date', memory.event_date.isoformat() if memory else today_iso) }}"
+        >
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="memDesc">3. Descripción del momento *</label>
+      <textarea
+        id="memDesc"
+        name="description"
+        class="form-textarea"
+        rows="5"
+        required
+        maxlength="6000"
+        placeholder="Cuenta qué pasó, dónde estaban, qué anécdota no quieren olvidar..."
+      >{{ form_data.get('description', memory.description if memory else '') }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="memWhy">4. ¿Por qué quieres guardar este momento?</label>
+      <textarea
+        id="memWhy"
+        name="why_keep"
+        class="form-textarea"
+        rows="3"
+        maxlength="2000"
+        placeholder="Una frase personal, un sentimiento o el motivo por el que esta página es especial..."
+      >{{ form_data.get('why_keep', memory.why_keep if memory else '') }}</textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="memCategory">5. Categoría</label>
+        {% set current_cat = (form_data.get('category_id') or (memory.category_id if memory else '')) | string %}
+        <select id="memCategory" name="category_id" class="form-select">
+          <option value="">Sin categoría específica</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {{ 'selected' if current_cat == (cat.id | string) else '' }}>
+              {{ cat.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="memTags">6. Etiquetas</label>
+        {% set default_tags = (memory.tags | map(attribute='name') | join(', ')) if memory else '' %}
+        <input
+          id="memTags"
+          name="tags"
+          type="text"
+          class="form-control"
+          placeholder="viaje, cumpleaños, risas (separadas por comas)"
+          value="{{ form_data.get('tags', default_tags) }}"
+        >
+        <p class="form-hint">Máximo 12 etiquetas separadas por coma.</p>
+      </div>
+    </div>
+
+    {# 7. Fotografías con vista previa antes de publicar #}
+    <div class="form-group">
+      <label class="form-label" for="memPhotos">7. Fotografías</label>
+      <div class="upload-dropzone" id="photoDropzone">
+        <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker" style="width:64px; height:64px; margin:0 auto 0.6rem;">
+        <p style="margin:0 0 0.35rem; font-weight:700;">Pulsa para seleccionar fotografías o arrástralas aquí</p>
+        <p class="form-hint">
+          Formatos permitidos: JPG, PNG, WebP o GIF · Máximo {{ max_photo_mb }} MB por foto · Hasta {{ max_photos_per_memory }} fotos por recuerdo.
+        </p>
+        <input
+          id="memPhotos"
+          name="photos"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple
+          style="margin-top:0.75rem;"
+        >
+      </div>
+      <div id="photoValidationError" class="alert alert--error" hidden style="margin-top:0.75rem;"></div>
+      <div id="photoPreviewGrid" class="upload-preview-grid" aria-live="polite"></div>
+    </div>
+
+    {% if mode == 'edit' and memory and memory.visible_photos %}
+      <div class="form-group">
+        <label class="form-label">Fotografías ya guardadas en este recuerdo</label>
+        <div class="upload-preview-grid">
+          {% for photo in memory.visible_photos %}
+            <div class="upload-preview-item">
+              <img src="{{ url_for('public.serve_photo', photo_id=photo.id, variant='thumb') }}" alt="{{ photo.caption or memory.title }}">
+              <input
+                type="text"
+                name="existing_caption_{{ photo.id }}"
+                class="form-control"
+                style="min-height:36px; font-size:0.84rem;"
+                value="{{ photo.caption }}"
+                placeholder="Pie de foto opcional"
+              >
+              <label class="checkbox-field" style="font-size:0.82rem; color:var(--color-danger);">
+                <input type="checkbox" name="remove_photo_ids" value="{{ photo.id }}">
+                Eliminar esta foto
+              </label>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="memPhotoNote">8. Texto opcional para acompañar las fotografías</label>
+        <input
+          id="memPhotoNote"
+          name="photo_note"
+          type="text"
+          class="form-control"
+          maxlength="300"
+          placeholder="Ej. Tomadas justo antes de que se escondiera el sol"
+          value="{{ form_data.get('photo_note', memory.photo_note if memory else '') }}"
+        >
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="memFrameStyle">Estilo de marco Polaroid</label>
+        <select id="memFrameStyle" name="frame_style" class="form-select">
+          <option value="classic">Clásico marfil</option>
+          <option value="butter">Mantequilla artesanal</option>
+          <option value="pink">Rosa empolvado</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-bottom:var(--space-4);">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label" for="memStatus">Visibilidad</label>
+        {% set current_status = form_data.get('status', memory.status if memory else 'published') %}
+        <select id="memStatus" name="status" class="form-select">
+          <option value="published" {{ 'selected' if current_status == 'published' else '' }}>Publicado (visible en el álbum)</option>
+          <option value="draft" {{ 'selected' if current_status == 'draft' else '' }}>Borrador (solo visible para ti y el admin)</option>
+          <option value="private" {{ 'selected' if current_status == 'private' else '' }}>Privado (oculto en vista pública)</option>
+        </select>
+      </div>
+
+      {% if mode == 'create' %}
+        <div class="form-group" style="margin:0; justify-content:flex-end;">
+          <label class="checkbox-field">
+            <input type="checkbox" name="add_to_timeline">
+            Destacar también como hito en «Nuestra historia»
+          </label>
+        </div>
+      {% endif %}
+    </div>
+
+    <div id="offlineFormNotice" class="alert alert--info" hidden style="margin-bottom:var(--space-4);">
+      <span>
+        Sin conexión a internet: al pulsar «Guardar recuerdo» se guardará de forma segura en tu dispositivo (incluidas las fotografías) con estado <strong>Pendiente de sincronizar</strong>.
+      </span>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; justify-content:flex-end;">
+      <button type="submit" name="submit_action" value="draft" class="btn btn-ghost">
+        Guardar como borrador
+      </button>
+      <button type="submit" name="submit_action" value="publish" class="btn btn-primary btn-lg">
+        {{ icon('heart', 'sm') }}
+        {{ 'Guardar cambios' if mode == 'edit' else 'Publicar recuerdo' }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/memory-form.js') }}" defer></script>
+{% endblock %}

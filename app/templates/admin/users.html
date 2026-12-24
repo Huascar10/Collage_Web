@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Cuentas privadas — Administración{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Cuentas privadas ({{ users | length }} / {{ max_accounts }})</h1>
+    <p class="subtitle">Solo existen 3 cuentas privadas (1 administrador principal y 2 miembros). No hay registro público.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+{% if users | length < max_accounts %}
+  <section class="paper-surface paper-surface--butter" style="padding:var(--space-5); margin-bottom:var(--space-5);">
+    <h2 class="section-title">Crear nueva cuenta de miembro</h2>
+    <form method="post" action="{{ url_for('admin.users') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="newUsername">Nombre de usuario *</label>
+          <input id="newUsername" name="username" type="text" class="form-control" required minlength="3" maxlength="40" placeholder="ej. lucia">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newDisplay">Nombre visible *</label>
+          <input id="newDisplay" name="display_name" type="text" class="form-control" required minlength="2" maxlength="80" placeholder="Ej. Lucía">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newEmail">Correo (opcional)</label>
+          <input id="newEmail" name="email" type="email" class="form-control" placeholder="opcional@correo.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newPw">Contraseña inicial (mín. 8) *</label>
+          <input id="newPw" name="password" type="password" class="form-control" required minlength="8">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="newColor">Color del sello</label>
+          <select id="newColor" name="avatar_color" class="form-select">
+            <option value="#F7E4A1">Amarillo mantequilla</option>
+            <option value="#F8D7DA">Rosa empolvado</option>
+            <option value="#B7C9A8">Verde salvia</option>
+            <option value="#EFD580">Dorado suave</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newBio">Nota breve (opcional)</label>
+          <input id="newBio" name="bio" type="text" class="form-control" maxlength="280">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">{{ icon('plus', 'sm') }} Crear cuenta</button>
+    </form>
+  </section>
+{% else %}
+  <div class="alert alert--info" style="margin-bottom:var(--space-5);">
+    <span>Las {{ max_accounts }} cuentas privadas del álbum ya están creadas. Puedes editarlas, desactivarlas, reactivarlas o restablecer contraseñas abajo.</span>
+  </div>
+{% endif %}
+
+<div style="display:flex; flex-direction:column; gap:var(--space-4);">
+  {% for u in users %}
+    <article class="paper-surface" style="padding:var(--space-5);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:var(--space-4);">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <span class="avatar-badge" style="background-color: {{ u.avatar_color }};">{{ u.initials }}</span>
+          <div>
+            <strong>{{ u.display_name }}</strong> <span class="muted">@{{ u.username }}</span>
+            <div style="display:flex; gap:0.4rem; margin-top:0.2rem;">
+              <span class="badge {{ 'badge--sage' if u.is_admin else 'badge--ivory' }}">{{ 'Administrador' if u.is_admin else 'Miembro' }}</span>
+              <span class="badge {{ 'badge--sage' if u.is_active else 'badge--pink' }}">{{ 'Activa' if u.is_active else 'Desactivada' }}</span>
+            </div>
+          </div>
+        </div>
+
+        {% if not u.is_admin %}
+          <form method="post" action="{{ url_for('admin.users') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="toggle_active">
+            <input type="hidden" name="user_id" value="{{ u.id }}">
+            <input type="hidden" name="active" value="{{ '0' if u.is_active else '1' }}">
+            <button type="submit" class="btn btn-sm {{ 'btn-danger' if u.is_active else 'btn-sage' }}">
+              {{ 'Desactivar cuenta' if u.is_active else 'Reactivar cuenta' }}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <form method="post" action="{{ url_for('admin.users') }}" style="margin-bottom:var(--space-4);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="user_id" value="{{ u.id }}">
+        <div class="form-row">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Usuario</label>
+            <input name="username" type="text" class="form-control" required value="{{ u.username }}">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Nombre visible</label>
+            <input name="display_name" type="text" class="form-control" required value="{{ u.display_name }}">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Correo</label>
+            <input name="email" type="email" class="form-control" value="{{ u.email or '' }}">
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label">Color</label>
+            <input name="avatar_color" type="text" class="form-control" value="{{ u.avatar_color }}">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:var(--space-3); margin-bottom:var(--space-3);">
+          <label class="form-label">Bio</label>
+          <input name="bio" type="text" class="form-control" value="{{ u.bio }}">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Guardar cambios de cuenta</button>
+      </form>
+
+      <form method="post" action="{{ url_for('admin.users') }}" style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:end; padding-top:var(--space-3); border-top:1px dashed var(--color-brown-line);">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="reset_password">
+        <input type="hidden" name="user_id" value="{{ u.id }}">
+        <div class="form-group" style="margin:0; flex:1; min-width:200px;">
+          <label class="form-label">Restablecer contraseña</label>
+          <input name="new_password" type="password" class="form-control" required minlength="8" placeholder="Nueva contraseña (mín. 8 caracteres)">
+        </div>
+        <button type="submit" class="btn btn-ghost btn-sm">Restablecer contraseña</button>
+      </form>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}

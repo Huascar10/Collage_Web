@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Administración — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Cuaderno de administración</h1>
+    <p class="subtitle">Gestiona las tres cuentas privadas, categorías, moderación, línea del tiempo y ajustes del álbum.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+<div class="admin-grid">
+  <div class="paper-surface admin-card">
+    <small class="muted">Cuentas privadas</small>
+    <div class="stat-card__num">{{ stats.users_active }} / {{ stats.users_total }}</div>
+    <small class="muted">Activas (máx. 3 cuentas)</small>
+  </div>
+  <div class="paper-surface admin-card">
+    <small class="muted">Recuerdos publicados</small>
+    <div class="stat-card__num">{{ stats.memories_published }}</div>
+    <small class="muted">{{ stats.memories_drafts }} borradores/privados</small>
+  </div>
+  <div class="paper-surface admin-card">
+    <small class="muted">Fotografías</small>
+    <div class="stat-card__num">{{ stats.photos_total }}</div>
+    <small class="muted">Almacenamiento: <code>{{ storage_backend }}</code></small>
+  </div>
+  <div class="paper-surface admin-card">
+    <small class="muted">Comentarios e hitos</small>
+    <div class="stat-card__num">{{ stats.comments_total }} · {{ stats.timeline_total }}</div>
+    <small class="muted">Comentarios · Hitos en historia</small>
+  </div>
+</div>
+
+<div class="paper-surface paper-surface--butter" style="padding:var(--space-4); margin-bottom:var(--space-5); display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; align-items:center;">
+  <div>
+    <strong>Estado de recursos preparados:</strong>
+    <span class="muted">
+      {{ pending_assets_count }} recursos gráficos decorativos pendientes de incorporación ·
+      {{ music_tracks_count }} pistas de música disponibles en <code>static/assets/music/</code>
+      {% if stats.demo_memories > 0 %}
+        · <strong style="color:var(--color-danger);">{{ stats.demo_memories }} recuerdos de demostración activos</strong>
+      {% endif %}
+    </span>
+  </div>
+  <a href="{{ url_for('admin.settings') }}" class="btn btn-sm btn-ghost">Revisar ajustes</a>
+</div>
+
+<section class="paper-surface" style="padding:var(--space-5);">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+    <h2 class="section-title" style="margin:0;">Actividad reciente</h2>
+    <a href="{{ url_for('admin.activity') }}" class="btn btn-ghost btn-sm">Ver historial completo</a>
+  </div>
+
+  {% if recent_logs %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Acción</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+            <tr>
+              <td style="white-space:nowrap;">{{ log.created_at | datetime_es }}</td>
+              <td>{{ log.actor.username if log.actor else 'sistema' }}</td>
+              <td><code>{{ log.action }}</code></td>
+              <td>{{ log.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:0;">Aún no se han registrado operaciones.</p>
+  {% endif %}
+</section>
+{% endblock %}

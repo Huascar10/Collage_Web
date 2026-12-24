@@ -1,0 +1,109 @@
+/* ==========================================================================
+   NUESTRA HISTORIA — DESIGN TOKENS & ASSET SLOT VARIABLES
+   Dirección artística: Hand-Drawn Scrapbook (70% nostálgico / 30% creativo)
+   ========================================================================== */
+
+:root {
+  /* Paleta oficial */
+  --color-cream: #FEF4CD;
+  --color-butter: #F7E4A1;
+  --color-ivory: #FFFCEF;
+  --color-gold: #EFD580;
+  --color-pink: #F8D7DA;
+  --color-sage: #B7C9A8;
+  --color-brown: #795638;
+
+  /* Derivados cálidos y accesibles (nunca negro puro) */
+  --color-brown-deep: #5B3E26;
+  --color-brown-muted: #8E6E52;
+  --color-brown-soft: rgba(121, 86, 56, 0.16);
+  --color-brown-line: rgba(121, 86, 56, 0.28);
+  --color-cream-soft: #FCF6DE;
+  --color-ivory-warm: #FDF8E7;
+  --color-pink-deep: #B5606A;
+  --color-sage-deep: #5B7349;
+  --color-danger: #A64B4B;
+  --color-danger-bg: #FCE9EA;
+  --color-success-bg: #EEF4E7;
+  --color-warning-bg: #FCF0CC;
+
+  /* Tipografía */
+  --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-serif: 'Lora', 'Georgia', serif;
+  --font-sans: 'Nunito', 'Quicksand', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  /* Escala tipográfica fluida */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9125rem;
+  --text-base: 1rem;
+  --text-lg: 1.15rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.95rem;
+  --text-3xl: clamp(2.35rem, 5vw, 3.6rem);
+
+  /* Espaciado generoso */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* Bordes artesanales suaves e imperfectos */
+  --radius-sm: 10px 12px 11px 9px;
+  --radius-md: 16px 19px 17px 15px;
+  --radius-lg: 22px 26px 24px 20px;
+  --radius-pill: 999px;
+
+  /* Sombras delicadas de papel sobre mesa de madera/crema */
+  --shadow-paper: 0 4px 16px rgba(121, 86, 56, 0.08), 0 1px 3px rgba(121, 86, 56, 0.06);
+  --shadow-polaroid: 0 10px 26px rgba(121, 86, 56, 0.13), 0 2px 6px rgba(121, 86, 56, 0.08);
+  --shadow-float: 0 16px 38px rgba(121, 86, 56, 0.16);
+
+  /* Transiciones suaves */
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 160ms;
+  --dur-base: 260ms;
+  --dur-slow: 460ms;
+
+  /* Layout */
+  --container-max: 1180px;
+  --nav-height: 68px;
+  --mobile-bar-height: 66px;
+
+  /* ========================================================================
+     RUTAS EXACTAS DE RECURSOS PENDIENTES (AUTO-ACTIVABLES AL INCORPORARLOS)
+     Cuando el archivo aparezca en static/assets/, la variable ya apunta a él.
+     ======================================================================== */
+  --background-paper: url("/static/assets/backgrounds/paper-main.webp");
+  --background-butter: url("/static/assets/backgrounds/paper-butter.webp");
+  --background-pink: url("/static/assets/backgrounds/paper-pink.webp");
+  --background-lavender: url("/static/assets/backgrounds/paper-lavender.webp");
+  --background-gingham: url("/static/assets/backgrounds/paper-gingham.webp");
+
+  --texture-torn-edge: url("/static/assets/textures/torn-paper-edge.png");
+  --texture-paper-grain: url("/static/assets/textures/paper-grain.webp");
+  --texture-paper-folded: url("/static/assets/textures/paper-folded.webp");
+
+  --frame-polaroid-classic: url("/static/assets/frames/frame-polaroid-classic.png");
+  --frame-polaroid-butter: url("/static/assets/frames/frame-polaroid-butter.png");
+  --frame-polaroid-pink: url("/static/assets/frames/frame-polaroid-pink.png");
+
+  --deco-washi-yellow: url("/static/assets/decorations/washi-tape-yellow.png");
+  --deco-washi-pink: url("/static/assets/decorations/washi-tape-pink.png");
+  --deco-washi-sage: url("/static/assets/decorations/washi-tape-sage.png");
+  --deco-label-paper: url("/static/assets/decorations/label-paper-blank.png");
+  --deco-label-butter: url("/static/assets/decorations/label-butter-blank.png");
+  --deco-stamp-heart: url("/static/assets/decorations/stamp-heart.png");
+  --deco-stamp-flower: url("/static/assets/decorations/stamp-flower.png");
+  --deco-cat-sleeping: url("/static/assets/decorations/cat-sleeping.png");
+  --deco-cat-peeking: url("/static/assets/decorations/cat-peeking.png");
+  --deco-flowers-corner: url("/static/assets/decorations/flowers-corner.png");
+  --deco-heart-doodle: url("/static/assets/decorations/heart-doodle.png");
+  --deco-arrow-doodle: url("/static/assets/decorations/arrow-doodle.png");
+  --deco-dotted-trail: url("/static/assets/decorations/dotted-trail.png");
+  --deco-tiny-sparkles: url("/static/assets/decorations/tiny-sparkles.png");
+  --deco-friendship-ribbon: url("/static/assets/decorations/friendship-ribbon.png");
+}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Mi cuenta — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div style="display:flex; align-items:center; gap:var(--space-3);">
+    <span class="avatar-badge avatar-badge--lg" style="background-color: {{ current_user.avatar_color }};">
+      {{ current_user.initials }}
+    </span>
+    <div>
+      <h1 class="page-title" style="margin:0;">{{ current_user.display_name }}</h1>
+      <p class="muted" style="margin:0;">
+        @{{ current_user.username }} ·
+        <strong>{{ 'Administrador principal' if current_user.is_admin else 'Miembro del álbum' }}</strong> ·
+        {{ my_published_count }} recuerdos publicados
+      </p>
+    </div>
+  </div>
+
+  <div class="page-header__actions">
+    {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sage">
+        {{ icon('settings', 'sm') }} Panel de administración
+      </a>
+    {% endif %}
+    <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-ghost">Cerrar sesión</button>
+    </form>
+  </div>
+</div>
+
+<div class="account-grid">
+  <section class="paper-surface" style="padding:var(--space-5);">
+    <h2 class="section-title">Tu perfil en el diario</h2>
+    <form method="post" action="{{ url_for('auth.update_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="profName">Nombre visible</label>
+        <input id="profName" name="display_name" type="text" class="form-control" required minlength="2" maxlength="80" value="{{ current_user.display_name }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="profBio">Pequeña nota o frase personal</label>
+        <textarea id="profBio" name="bio" class="form-textarea" rows="3" maxlength="280">{{ current_user.bio }}</textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="profColor">Color de tu sello</label>
+        <select id="profColor" name="avatar_color" class="form-select">
+          <option value="#F7E4A1" {{ 'selected' if current_user.avatar_color == '#F7E4A1' else '' }}>Amarillo mantequilla</option>
+          <option value="#F8D7DA" {{ 'selected' if current_user.avatar_color == '#F8D7DA' else '' }}>Rosa empolvado</option>
+          <option value="#B7C9A8" {{ 'selected' if current_user.avatar_color == '#B7C9A8' else '' }}>Verde salvia</option>
+          <option value="#EFD580" {{ 'selected' if current_user.avatar_color == '#EFD580' else '' }}>Dorado suave</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Guardar perfil</button>
+    </form>
+  </section>
+
+  <section class="paper-surface" style="padding:var(--space-5);">
+    <h2 class="section-title">Cambiar contraseña</h2>
+    <form method="post" action="{{ url_for('auth.update_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="curPw">Contraseña actual</label>
+        <input id="curPw" name="current_password" type="password" class="form-control" required autocomplete="current-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="newPw">Nueva contraseña (mín. 8 caracteres)</label>
+        <input id="newPw" name="new_password" type="password" class="form-control" required minlength="8" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confPw">Confirmar nueva contraseña</label>
+        <input id="confPw" name="confirm_password" type="password" class="form-control" required minlength="8" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+    </form>
+  </section>
+</div>
+
+<div class="scrapbook-divider" aria-hidden="true"></div>
+
+<div class="account-grid">
+  <section class="paper-surface" style="padding:var(--space-5);">
+    <h2 class="section-title">Mis borradores y privados ({{ my_drafts | length }})</h2>
+    {% if my_drafts %}
+      <div style="display:flex; flex-direction:column; gap:0.75rem;">
+        {% for draft in my_drafts %}
+          <div class="paper-surface paper-surface--butter" style="padding:0.85rem 1rem; display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+            <div>
+              <strong>{{ draft.title }}</strong>
+              <small class="muted" style="display:block;">{{ draft.event_date | date_es }} · {{ 'Borrador' if draft.status == 'draft' else 'Privado' }}</small>
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <a href="{{ url_for('public.memory_detail', memory_id=draft.id) }}" class="btn btn-ghost btn-sm">Ver</a>
+              <a href="{{ url_for('memories.edit', memory_id=draft.id) }}" class="btn btn-primary btn-sm">Editar</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted" style="margin:0;">No tienes borradores pendientes en este momento.</p>
+    {% endif %}
+  </section>
+
+  <section class="paper-surface" style="padding:var(--space-5);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:var(--space-3);">
+      <h2 class="section-title" style="margin:0;">Modo offline y cola local</h2>
+      <button type="button" class="btn btn-sage btn-sm" data-trigger-sync>
+        {{ icon('sync', 'sm') }} Sincronizar
+      </button>
+    </div>
+    <p id="accountLastSync" class="muted" style="font-size:0.88rem; margin-top:0;">Comprobando estado local...</p>
+    <div id="accountSyncQueueList" style="display:flex; flex-direction:column; gap:0.65rem;"></div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Categorías — Administración{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Categorías del álbum</h1>
+    <p class="subtitle">Organiza los recuerdos por capítulos, celebraciones, viajes o momentos cotidianos.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+<section class="paper-surface paper-surface--butter" style="padding:var(--space-5); margin-bottom:var(--space-5);">
+  <h2 class="section-title">Añadir nueva categoría</h2>
+  <form method="post" action="{{ url_for('admin.categories') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="catName">Nombre *</label>
+        <input id="catName" name="name" type="text" class="form-control" required minlength="2" maxlength="60">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="catColor">Color pastel</label>
+        <select id="catColor" name="accent_color" class="form-select">
+          <option value="#F7E4A1">Amarillo mantequilla</option>
+          <option value="#F8D7DA">Rosa empolvado</option>
+          <option value="#B7C9A8">Verde salvia</option>
+          <option value="#EFD580">Dorado suave</option>
+          <option value="#FEF4CD">Crema</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="catOrder">Orden</label>
+        <input id="catOrder" name="sort_order" type="number" class="form-control" value="10">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="catDesc">Descripción breve</label>
+      <input id="catDesc" name="description" type="text" class="form-control" maxlength="220">
+    </div>
+    <button type="submit" class="btn btn-primary">{{ icon('plus', 'sm') }} Crear categoría</button>
+  </form>
+</section>
+
+<section class="paper-surface" style="padding:var(--space-5);">
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>Categoría</th>
+          <th>Descripción</th>
+          <th>Orden</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat in categories %}
+          <tr>
+            <td>
+              <span class="badge" style="background-color: {{ cat.accent_color }};">{{ cat.name }}</span>
+            </td>
+            <td>{{ cat.description }}</td>
+            <td>{{ cat.sort_order }}</td>
+            <td>{{ 'Activa' if cat.is_active else 'Oculta' }}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin.categories') }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle">
+                <input type="hidden" name="category_id" value="{{ cat.id }}">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                  {{ 'Desactivar' if cat.is_active else 'Activar' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

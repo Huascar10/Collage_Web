@@ -1,0 +1,53 @@
+{
+  "name": "Nuestra Historia — Álbum de recuerdos",
+  "short_name": "Nuestra Historia",
+  "description": "Tres personas, cientos de recuerdos y una historia que sigue creciendo.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FEF4CD",
+  "theme_color": "#FEF4CD",
+  "categories": ["lifestyle", "photo", "personalization"],
+  "icons": [
+    {
+      "src": "/static/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/static/pwa/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Muro de recuerdos",
+      "short_name": "Recuerdos",
+      "url": "/recuerdos",
+      "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nuevo recuerdo",
+      "short_name": "Nuevo",
+      "url": "/recuerdos/nuevo",
+      "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Sorpréndeme",
+      "short_name": "Sorpresa",
+      "url": "/sorprendeme",
+      "icons": [{ "src": "/static/pwa/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

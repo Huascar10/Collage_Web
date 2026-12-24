@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Registro de actividad — Administración{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Registro de actividad</h1>
+    <p class="subtitle">Auditoría de inicios de sesión, gestión de cuentas, moderación y cambios administrativos.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+<section class="paper-surface" style="padding:var(--space-5);">
+  {% if logs %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Usuario</th>
+            <th>Operación</th>
+            <th>Entidad</th>
+            <th>Detalle</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td style="white-space:nowrap;">{{ log.created_at | datetime_es }}</td>
+              <td>{{ log.actor.username if log.actor else 'sistema' }}</td>
+              <td><code>{{ log.action }}</code></td>
+              <td>{{ log.entity_type }}{% if log.entity_id %} #{{ log.entity_id }}{% endif %}</td>
+              <td>{{ log.details }}</td>
+              <td><small class="muted">{{ log.ip_address or '—' }}</small></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:0;">No hay registros de actividad.</p>
+  {% endif %}
+</section>
+{% endblock %}

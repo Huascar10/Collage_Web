@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/memory_card.html" import memory_card %}
+{% from "components/empty_state.html" import empty_state %}
+
+{% block title %}Muro de recuerdos — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Muro de recuerdos</h1>
+    <p class="subtitle">Cada tarjeta guarda un instante, una fotografía y el motivo por el que no queremos olvidarlo.</p>
+  </div>
+  <div class="page-header__actions">
+    <a href="{{ url_for('public.surprise') }}" class="btn btn-pink">
+      {{ icon('sparkles', 'sm') }} Sorpréndeme
+    </a>
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('memories.create') }}" class="btn btn-primary">
+        {{ icon('plus', 'sm') }} Nuevo recuerdo
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+{# Zona dinámica de recuerdos guardados localmente sin conexión (IndexedDB sync_queue) #}
+<section id="pendingOfflineSection" hidden style="margin-bottom:var(--space-5);" aria-live="polite">
+  <div class="paper-surface paper-surface--butter" style="padding:var(--space-4); margin-bottom:var(--space-4);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+      <div>
+        <strong style="display:inline-flex; align-items:center; gap:0.4rem;">
+          {{ icon('sync', 'sm') }} Recuerdos pendientes de sincronizar (guardados en este dispositivo)
+        </strong>
+        <p class="muted" style="margin:0.2rem 0 0; font-size:0.86rem;">
+          Aún no se han subido al servidor. Sus copias locales y fotografías permanecen protegidas hasta sincronizarse.
+        </p>
+      </div>
+      <button type="button" class="btn btn-sage btn-sm" data-trigger-sync>
+        {{ icon('sync', 'sm') }} Sincronizar ahora
+      </button>
+    </div>
+  </div>
+  <div id="pendingOfflineGrid" class="memories-grid"></div>
+</section>
+
+{# Panel de búsqueda y filtros #}
+<form method="get" action="{{ url_for('public.feed') }}" class="paper-surface filter-panel" aria-label="Filtrar y buscar recuerdos">
+  <div class="filter-grid">
+    <div class="form-group filter-search" style="margin:0;">
+      <label class="form-label" for="filterQ">Buscar por título o historia</label>
+      <input
+        id="filterQ"
+        type="search"
+        name="q"
+        class="form-control"
+        value="{{ filters.q }}"
+        placeholder="Ej. viaje, cumpleaños, café, playa..."
+      >
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterAuthor">Autor</label>
+      <select id="filterAuthor" name="autor" class="form-select">
+        <option value="">Todos</option>
+        {% for author in authors %}
+          <option value="{{ author.id }}" {{ 'selected' if filters.autor == author.id else '' }}>
+            {{ author.display_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterCategory">Categoría</label>
+      <select id="filterCategory" name="categoria" class="form-select">
+        <option value="">Todas</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {{ 'selected' if filters.categoria == cat.slug else '' }}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterTag">Etiqueta</label>
+      <select id="filterTag" name="etiqueta" class="form-select">
+        <option value="">Todas</option>
+        {% for tag in tags %}
+          <option value="{{ tag.slug }}" {{ 'selected' if filters.etiqueta == tag.slug else '' }}>
+            #{{ tag.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterFrom">Desde</label>
+      <input id="filterFrom" type="date" name="desde" class="form-control" value="{{ filters.desde }}">
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterTo">Hasta</label>
+      <input id="filterTo" type="date" name="hasta" class="form-control" value="{{ filters.hasta }}">
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="filterFavs">Favoritos</label>
+      <select id="filterFavs" name="favoritos" class="form-select">
+        <option value="">Todos</option>
+        {% if current_user.is_authenticated %}
+          <option value="personal" {{ 'selected' if filters.favoritos == 'personal' else '' }}>Mis favoritos</option>
+        {% endif %}
+        <option value="shared" {{ 'selected' if filters.favoritos == 'shared' else '' }}>Del grupo</option>
+      </select>
+    </div>
+
+    <div style="display:flex; gap:0.5rem; align-items:center;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">
+        {{ icon('search', 'sm') }} Filtrar
+      </button>
+      {% if active_filters %}
+        <a href="{{ url_for('public.feed') }}" class="btn btn-ghost">Limpiar</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+{% if memories %}
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-4); flex-wrap:wrap; gap:0.5rem;">
+    <small class="muted" style="font-weight:700;">
+      Mostrando {{ memories|length }} de {{ pagination.total }} recuerdos
+      <span id="lastSyncBadge" style="margin-left:0.5rem;"></span>
+    </small>
+  </div>
+
+  <div class="memories-grid" id="memoriesGrid">
+    {% set tapes = ['yellow', 'pink', 'sage'] %}
+    {% for memory in memories %}
+      {{ memory_card(memory, current_user, tape_variant=tapes[loop.index0 % 3]) }}
+    {% endfor %}
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+    <nav class="pagination" aria-label="Paginación del muro">
+      {% if pagination.has_prev %}
+        <a class="btn btn-ghost" href="{{ url_for('public.feed', page=pagination.page - 1, q=filters.q, autor=filters.autor or '', categoria=filters.categoria, etiqueta=filters.etiqueta, desde=filters.desde, hasta=filters.hasta, favoritos=filters.favoritos) }}">
+          {{ icon('chevron-left', 'sm') }} Anteriores
+        </a>
+      {% endif %}
+      <span class="badge badge--ivory">Página {{ pagination.page }} de {{ pagination.total_pages }}</span>
+      {% if pagination.has_next %}
+        <a class="btn btn-primary" href="{{ url_for('public.feed', page=pagination.page + 1, q=filters.q, autor=filters.autor or '', categoria=filters.categoria, etiqueta=filters.etiqueta, desde=filters.desde, hasta=filters.hasta, favoritos=filters.favoritos) }}">
+          Cargar más recuerdos {{ icon('chevron-right', 'sm') }}
+        </a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  {% if active_filters %}
+    {{ empty_state(
+      'No encontramos recuerdos con esos filtros',
+      'Prueba con otra palabra clave, quita alguna fecha o explora todos los capítulos del álbum.',
+      sticker='paper-plane.png',
+      cta_text='Ver todos los recuerdos',
+      cta_url=url_for('public.feed')
+    ) }}
+  {% else %}
+    {{ empty_state(
+      'Aún no hemos guardado este recuerdo',
+      'Quizá sea el momento perfecto para crear el primero y comenzar a llenar nuestro álbum.',
+      sticker='camera-vintage.png',
+      cta_text='Crear primer recuerdo' if current_user.is_authenticated else 'Iniciar sesión para publicar',
+      cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('auth.login'),
+      secondary_text='Volver a la portada',
+      secondary_url=url_for('public.welcome')
+    ) }}
+  {% endif %}
+{% endif %}
+{% endblock %}

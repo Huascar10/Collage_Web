@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Algo no salió bien — {{ site_settings.album_title }}{% endblock %}
+{% block content %}
+<section class="empty-state paper-surface paper-surface--folded">
+  <img src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}" alt="" class="sticker empty-state__sticker">
+  <h1 class="empty-state__title">Ups, se despegó una página</h1>
+  <p class="empty-state__text">{{ error_message | default('Ocurrió un error inesperado. Tus recuerdos guardados siguen a salvo.') }}</p>
+  <a href="{{ url_for('public.welcome') }}" class="btn btn-primary">Volver a la portada</a>
+</section>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/memory_card.html" import memory_card %}
+{% from "components/empty_state.html" import empty_state %}
+
+{% block title %}Favoritos — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title" style="display:flex; align-items:center; gap:0.5rem;">
+      Recuerdos favoritos
+      <img src="{{ url_for('static', filename='assets/stickers/star-yellow.png') }}" alt="" class="sticker" style="width:44px; height:44px;">
+    </h1>
+    <p class="subtitle">Separamos claramente tus favoritos personales de los favoritos compartidos por el grupo.</p>
+  </div>
+  <a href="{{ url_for('public.feed') }}" class="btn btn-ghost">Explorar muro completo</a>
+</div>
+
+{# 1. Favoritos personales del usuario autenticado #}
+<section class="favorites-section" aria-labelledby="personalFavHeading">
+  <div class="paper-surface paper-surface--pink favorites-banner">
+    <img src="{{ url_for('static', filename='assets/stickers/heart-pink.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
+    <div>
+      <h2 id="personalFavHeading" class="section-title" style="margin:0;">Mis favoritos personales</h2>
+      <p class="muted" style="margin:0; font-size:0.9rem;">
+        Tu colección privada: cada amigo elige y gestiona los suyos con el botón de corazón.
+      </p>
+    </div>
+  </div>
+
+  {% if current_user.is_authenticated %}
+    {% if personal_favorites %}
+      <div class="memories-grid">
+        {% for mem in personal_favorites %}
+          {{ memory_card(mem, current_user, tape_variant='pink') }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state(
+        'Todavía no has marcado favoritos personales',
+        'Pulsa el corazón en cualquier recuerdo del muro para guardarlo en tu colección personal.',
+        sticker='heart-pink.png',
+        cta_text='Explorar recuerdos',
+        cta_url=url_for('public.feed')
+      ) }}
+    {% endif %}
+  {% else %}
+    <div class="paper-surface" style="padding:var(--space-5); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+      <div>
+        <strong>Inicia sesión para gestionar tus favoritos personales</strong>
+        <p class="muted" style="margin:0.2rem 0 0;">Los visitantes públicos pueden consultar los favoritos compartidos del grupo más abajo.</p>
+      </div>
+      <a href="{{ url_for('auth.login', next=url_for('memories.favorites')) }}" class="btn btn-primary">Iniciar sesión</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="scrapbook-divider" aria-hidden="true"></div>
+
+{# 2. Colección compartida del grupo #}
+<section class="favorites-section" aria-labelledby="sharedFavHeading">
+  <div class="paper-surface paper-surface--butter favorites-banner">
+    <img src="{{ url_for('static', filename='assets/stickers/heart-butter.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
+    <div>
+      <h2 id="sharedFavHeading" class="ribbon-heading" style="margin-bottom:0.25rem;">Favoritos compartidos del álbum</h2>
+      <p class="muted" style="margin:0; font-size:0.9rem;">
+        Momentos destacados con estrella como imprescindibles de nuestra amistad (visibles también en modo lectura).
+      </p>
+    </div>
+  </div>
+
+  {% if shared_favorites %}
+    <div class="memories-grid">
+      {% for mem in shared_favorites %}
+        {{ memory_card(mem, current_user, tape_variant='yellow') }}
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty_state(
+      'Aún no hay recuerdos en los favoritos compartidos',
+      'Desde la ficha de cualquier recuerdo, cualquiera de los tres puede marcarlo con la estrella de «Favorito del grupo».',
+      sticker='star-yellow.png',
+      cta_text='Ir al muro de recuerdos',
+      cta_url=url_for('public.feed')
+    ) }}
+  {% endif %}
+</section>
+{% endblock %}

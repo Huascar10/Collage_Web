@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}Moderar comentarios — Administración{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title">Moderación de comentarios</h1>
+    <p class="subtitle">Revisa o retira comentarios publicados en cualquier recuerdo del álbum.</p>
+  </div>
+</div>
+
+{% include "admin/_nav.html" %}
+
+<section class="paper-surface" style="padding:var(--space-5);">
+  {% if comments %}
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Autor</th>
+            <th>Recuerdo</th>
+            <th>Mensaje</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in comments %}
+            <tr>
+              <td style="white-space:nowrap;">{{ c.created_at | datetime_es }}</td>
+              <td>{{ c.author.display_name if c.author else '—' }}</td>
+              <td>
+                {% if c.memory %}
+                  <a href="{{ url_for('public.memory_detail', memory_id=c.memory.id) }}">{{ c.memory.title }}</a>
+                {% endif %}
+              </td>
+              <td>{{ c.content }}</td>
+              <td>
+                <form
+                  method="post"
+                  action="{{ url_for('memories.remove_comment', comment_id=c.id) }}"
+                  class="inline-form"
+                  data-confirm="¿Eliminar este comentario?"
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="admin">
+                  <button type="submit" class="btn btn-danger btn-sm">{{ icon('trash', 'sm') }} Retirar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted" style="margin:0;">No hay comentarios publicados todavía.</p>
+  {% endif %}
+</section>
+{% endblock %}

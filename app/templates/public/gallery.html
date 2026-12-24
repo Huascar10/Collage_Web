@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+{% from "components/empty_state.html" import empty_state %}
+
+{% block title %}Galería fotográfica — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__lead">
+    <h1 class="page-title" style="display:flex; align-items:center; gap:0.5rem;">
+      Galería fotográfica
+      <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker" style="width:48px; height:48px;">
+    </h1>
+    <p class="subtitle">Todas nuestras fotografías reales en formato mosaico. Pulsa cualquier imagen para verla ampliada.</p>
+  </div>
+  {% if current_user.is_authenticated %}
+    <a href="{{ url_for('memories.create') }}" class="btn btn-primary">
+      {{ icon('upload', 'sm') }} Subir fotografías en un recuerdo
+    </a>
+  {% endif %}
+</div>
+
+<form method="get" action="{{ url_for('public.gallery') }}" class="paper-surface filter-panel" aria-label="Filtrar galería">
+  <div class="filter-grid">
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="galAuthor">Autor</label>
+      <select id="galAuthor" name="autor" class="form-select">
+        <option value="">Todos</option>
+        {% for author in authors %}
+          <option value="{{ author.id }}" {{ 'selected' if filters.autor == author.id else '' }}>{{ author.display_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="galCat">Categoría</label>
+      <select id="galCat" name="categoria" class="form-select">
+        <option value="">Todas</option>
+        {% for cat in categories %}
+          <option value="{{ cat.slug }}" {{ 'selected' if filters.categoria == cat.slug else '' }}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="galFrom">Desde</label>
+      <input id="galFrom" type="date" name="desde" class="form-control" value="{{ filters.desde }}">
+    </div>
+
+    <div class="form-group" style="margin:0;">
+      <label class="form-label" for="galTo">Hasta</label>
+      <input id="galTo" type="date" name="hasta" class="form-control" value="{{ filters.hasta }}">
+    </div>
+
+    <div style="display:flex; gap:0.5rem;">
+      <button type="submit" class="btn btn-primary" style="flex:1;">Aplicar</button>
+      <a href="{{ url_for('public.gallery') }}" class="btn btn-ghost">Limpiar</a>
+    </div>
+  </div>
+</form>
+
+{% if photos %}
+  <div class="masonry-grid" data-lightbox-group>
+    {% for photo in photos %}
+      <article class="gallery-tile fade-in">
+        <button
+          type="button"
+          class="gallery-tile__btn"
+          data-lightbox-item
+          data-full-src="{{ url_for('public.serve_photo', photo_id=photo.id) }}"
+          data-title="{{ photo.memory.title }}"
+          data-caption="{{ photo.caption or photo.memory.photo_note }}"
+          data-meta="{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}"
+          data-memory-url="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}"
+          aria-label="Ampliar fotografía de {{ photo.memory.title }}"
+        >
+          <img
+            src="{{ url_for('public.serve_photo', photo_id=photo.id, variant='thumb') }}"
+            alt="{{ photo.caption or photo.memory.title }}"
+            class="gallery-tile__img"
+            width="{{ photo.width }}"
+            height="{{ photo.height }}"
+            loading="lazy"
+            decoding="async"
+          >
+        </button>
+        <div class="gallery-tile__meta">
+          <a href="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}" class="gallery-tile__title">
+            {{ photo.memory.title }}
+          </a>
+          {% if photo.caption %}
+            <p class="gallery-tile__caption">{{ photo.caption }}</p>
+          {% endif %}
+          <small class="muted">{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}</small>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if pagination.total_pages > 1 %}
+    <nav class="pagination" aria-label="Paginación de la galería">
+      {% if pagination.has_prev %}
+        <a class="btn btn-ghost" href="{{ url_for('public.gallery', page=pagination.page - 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Anterior</a>
+      {% endif %}
+      <span class="badge badge--ivory">Página {{ pagination.page }} de {{ pagination.total_pages }}</span>
+      {% if pagination.has_next %}
+        <a class="btn btn-primary" href="{{ url_for('public.gallery', page=pagination.page + 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Siguiente</a>
+      {% endif %}
+    </nav>
+  {% endif %}
+{% else %}
+  {{ empty_state(
+    'Todavía no hay fotografías en la galería',
+    'A medida que suban fotografías reales en los recuerdos publicados, el mosaico irá cobrando vida automáticamente.',
+    sticker='camera-vintage.png',
+    cta_text='Subir un recuerdo con fotos' if current_user.is_authenticated else 'Explorar recuerdos',
+    cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('public.feed')
+  ) }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/gallery.js') }}" defer></script>
+{% endblock %}

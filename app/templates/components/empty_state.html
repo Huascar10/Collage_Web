@@ -1,0 +1,20 @@
+{% macro empty_state(title, message, sticker='envelope-love.png', cta_text='', cta_url='', secondary_text='', secondary_url='') %}
+<section class="empty-state paper-surface paper-surface--folded fade-in">
+  <img
+    src="{{ url_for('static', filename='assets/stickers/' ~ sticker) }}"
+    alt=""
+    class="sticker empty-state__sticker"
+    loading="lazy"
+  >
+  <h2 class="empty-state__title">{{ title }}</h2>
+  <p class="empty-state__text">{{ message }}</p>
+  <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+    {% if cta_text and cta_url %}
+      <a href="{{ cta_url }}" class="btn btn-primary">{{ cta_text }}</a>
+    {% endif %}
+    {% if secondary_text and secondary_url %}
+      <a href="{{ secondary_url }}" class="btn btn-ghost">{{ secondary_text }}</a>
+    {% endif %}
+  </div>
+</section>
+{% endmacro %}

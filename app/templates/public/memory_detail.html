@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% from "components/icons.html" import icon %}
+
+{% block title %}{{ memory.title }} — {{ site_settings.album_title }}{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+    <a href="{{ url_for('public.feed') }}" class="btn btn-ghost btn-sm">
+      {{ icon('chevron-left', 'sm') }} Volver al muro
+    </a>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+      <button type="button" class="btn btn-ghost btn-sm" data-open-share data-share-path="{{ share_path }}">
+        {{ icon('share', 'sm') }} Compartir / QR
+      </button>
+      {% if memory.can_edit(current_user) %}
+        <a href="{{ url_for('memories.edit', memory_id=memory.id) }}" class="btn btn-primary btn-sm">
+          {{ icon('edit', 'sm') }} Editar
+        </a>
+        <form
+          method="post"
+          action="{{ url_for('memories.delete', memory_id=memory.id) }}"
+          class="inline-form"
+          data-confirm="¿Seguro que quieres eliminar el recuerdo «{{ memory.title }}»?"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-danger btn-sm">
+            {{ icon('trash', 'sm') }} Eliminar
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <article class="paper-surface paper-surface--folded detail-card fade-in">
+    <span class="washi-tape washi-tape--pink" aria-hidden="true"></span>
+
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.55rem; margin-bottom:var(--space-3);">
+      <span class="paper-label">
+        {{ icon('calendar', 'sm') }} {{ memory.event_date | date_es }}
+      </span>
+      {% if memory.category %}
+        <a href="{{ url_for('public.feed', categoria=memory.category.slug) }}" class="badge" style="background-color: {{ memory.category.accent_color }};">
+          {{ memory.category.name }}
+        </a>
+      {% endif %}
+      {% if memory.status != 'published' %}
+        <span class="badge badge--draft">Estado: {{ 'Borrador' if memory.status == 'draft' else 'Privado' }}</span>
+      {% endif %}
+      {% if memory.is_demo %}
+        <span class="badge badge--demo">Ejemplo de prueba</span>
+      {% endif %}
+    </div>
+
+    <h1 class="page-title" style="margin-bottom:var(--space-2);">{{ memory.title }}</h1>
+
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem; margin-bottom:var(--space-4);">
+      <span class="author-chip">
+        <span class="avatar-badge" style="background-color: {{ memory.author.avatar_color if memory.author else '#F7E4A1' }};">
+          {{ memory.author.initials if memory.author else 'NH' }}
+        </span>
+        <span>
+          Guardado por <strong>{{ memory.author.display_name if memory.author else 'Amigo' }}</strong>
+          <small class="muted" style="display:block; font-weight:600;">
+            Publicado el {{ (memory.published_at or memory.created_at) | date_es }}
+          </small>
+        </span>
+      </span>
+
+      {% if current_user.is_authenticated %}
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button
+            type="button"
+            class="fav-btn {{ 'is-active' if is_personal_fav else '' }}"
+            data-fav-toggle
+            data-memory-id="{{ memory.id }}"
+            data-scope="personal"
+            aria-pressed="{{ 'true' if is_personal_fav else 'false' }}"
+          >
+            {{ icon('heart', 'sm', filled=is_personal_fav) }}
+            <span>Mi favorito</span>
+          </button>
+
+          <button
+            type="button"
+            class="fav-btn fav-btn--shared {{ 'is-active' if is_shared_fav else '' }}"
+            data-fav-toggle
+            data-memory-id="{{ memory.id }}"
+            data-scope="shared"
+            aria-pressed="{{ 'true' if is_shared_fav else 'false' }}"
+          >
+            {{ icon('star', 'sm', filled=is_shared_fav) }}
+            <span>Favorito del grupo</span>
+          </button>
+        </div>
+      {% elif shared_fav_count > 0 %}
+        <span class="badge badge--pink">{{ icon('star', 'sm', filled=true) }} Favorito destacado del grupo</span>
+      {% endif %}
+    </div>
+
+    {# Fotografías del recuerdo #}
+    {% set photos = memory.visible_photos %}
+    {% if photos %}
+      <div class="detail-photos" data-lightbox-group>
+        {% for photo in photos %}
+          <figure class="detail-photo-card" style="margin:0;">
+            <img
+              src="{{ url_for('public.serve_photo', photo_id=photo.id) }}"
+              alt="{{ photo.caption or memory.title }}"
+              loading="lazy"
+              data-lightbox-item
+              data-full-src="{{ url_for('public.serve_photo', photo_id=photo.id) }}"
+              data-title="{{ memory.title }}"
+              data-caption="{{ photo.caption or memory.photo_note }}"
+              data-meta="{{ memory.event_date | date_es }} · {{ memory.author.display_name if memory.author else '' }}"
+              data-memory-url="{{ url_for('public.memory_detail', memory_id=memory.id) }}"
+            >
+            {% if photo.caption %}
+              <figcaption>{{ photo.caption }}</figcaption>
+            {% endif %}
+          </figure>
+        {% endfor %}
+      </div>
+      {% if memory.photo_note %}
+        <p class="font-hand" style="font-size:1.35rem; text-align:center; color:var(--color-brown-muted); margin-top:-0.4rem;">
+          {{ memory.photo_note }}
+        </p>
+      {% endif %}
+    {% endif %}
+
+    {# Historia / descripción completa #}
+    <div style="font-size:1.05rem; white-space:pre-line; margin:var(--space-4) 0;">{{ memory.description }}</div>
+
+    {# Motivo personal para guardar este momento #}
+    {% if memory.why_keep %}
+      <aside class="why-keep-box">
+        <div class="why-keep-box__title">
+          <img src="{{ url_for('static', filename='assets/stickers/heart-pink.png') }}" alt="" class="sticker" style="width:32px; height:32px;">
+          ¿Por qué guardamos este momento?
+          {% if assets_available.heart_doodle %}
+            <img src="{{ url_for('static', filename='assets/decorations/heart-doodle.png') }}" alt="" class="doodle-inline" aria-hidden="true">
+          {% endif %}
+        </div>
+        <p class="font-serif" style="margin:0; font-style:italic; font-size:1.02rem; white-space:pre-line;">
+          {{ memory.why_keep }}
+        </p>
+      </aside>
+    {% endif %}
+
+    {% if memory.tags %}
+      <div class="memory-card__tags" style="margin-top:var(--space-4);">
+        {% for tag in memory.tags %}
+          <a href="{{ url_for('public.feed', etiqueta=tag.slug) }}" class="badge badge--ivory">#{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </article>
+
+  {# H. Sección de comentarios #}
+  <section id="comentarios" class="paper-surface detail-card">
+    <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:var(--space-4);">
+      <img src="{{ url_for('static', filename='assets/stickers/envelope-love.png') }}" alt="" class="sticker" style="width:42px; height:42px;">
+      <div>
+        <h2 class="section-title" style="margin:0;">Notas y comentarios ({{ memory.visible_comments | length }})</h2>
+        <p class="muted" style="margin:0; font-size:0.88rem;">Pequeños mensajes que siguen haciendo crecer este recuerdo.</p>
+      </div>
+    </div>
+
+    {% set comments = memory.visible_comments %}
+    {% if comments %}
+      <div class="comment-list">
+        {% for comment in comments %}
+          <article class="comment-item">
+            <div class="comment-item__head">
+              <span class="author-chip">
+                <span class="avatar-badge" style="width:28px; height:28px; font-size:0.7rem; background-color: {{ comment.author.avatar_color if comment.author else '#F7E4A1' }};">
+                  {{ comment.author.initials if comment.author else 'NH' }}
+                </span>
+                <strong>{{ comment.author.display_name if comment.author else 'Amigo' }}</strong>
+                <small class="muted">{{ comment.created_at | datetime_es }}</small>
+                {% if comment.is_demo %}
+                  <span class="badge badge--demo">Ejemplo</span>
+                {% endif %}
+              </span>
+
+              {% if comment.can_modify(current_user) %}
+                <form
+                  method="post"
+                  action="{{ url_for('memories.remove_comment', comment_id=comment.id) }}"
+                  class="inline-form"
+                  data-confirm="¿Eliminar este comentario?"
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--color-danger);">
+                    {{ icon('trash', 'sm') }}
+                  </button>
+                </form>
+              {% endif %}
+            </div>
+            <p style="margin:0; white-space:pre-line;">{{ comment.content }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted font-serif" style="font-style:italic; margin-bottom:var(--space-4);">
+        Aún no hay comentarios en este recuerdo. Sé la primera persona en dejar una nota.
+      </p>
+    {% endif %}
+
+    {% if current_user.is_authenticated %}
+      <form method="post" action="{{ url_for('memories.create_comment', memory_id=memory.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="commentContent">Añadir un comentario</label>
+          <textarea
+            id="commentContent"
+            name="content"
+            class="form-textarea"
+            rows="3"
+            maxlength="1000"
+            required
+            placeholder="Escribe lo que te hace recordar este momento..."
+          ></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">
+          {{ icon('comment', 'sm') }} Publicar comentario
+        </button>
+      </form>
+    {% else %}
+      <div class="paper-surface paper-surface--butter" style="padding:var(--space-3) var(--space-4); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+        <span class="muted" style="font-size:0.9rem;">Solo las cuentas privadas del álbum pueden dejar comentarios.</span>
+        <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-ghost btn-sm">Iniciar sesión</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/gallery.js') }}" defer></script>
+{% endblock %}

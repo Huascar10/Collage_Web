@@ -1,0 +1,15 @@
+{
+  "appId": "com.nuestrahistoria.album",
+  "appName": "Nuestra Historia",
+  "webDir": "static",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://CONFIGURAR-DOMINIO-DEFINITIVO-AQUI",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FEF4CD",
+    "allowMixedContent": false
+  }
+}

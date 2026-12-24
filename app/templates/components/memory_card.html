@@ -1,0 +1,104 @@
+{% from "components/icons.html" import icon %}
+{% macro memory_card(memory, current_user, tape_variant='yellow') %}
+{% set photos = memory.visible_photos %}
+{% set cover = photos[0] if photos else none %}
+{% set uid = current_user.id if current_user.is_authenticated else none %}
+{% set is_personal_fav = (memory.favorites | selectattr('user_id', 'equalto', uid) | selectattr('scope', 'equalto', 'personal') | list | length) > 0 if uid else false %}
+{% set is_shared_fav = (memory.favorites | selectattr('scope', 'equalto', 'shared') | list | length) > 0 %}
+<article class="memory-card fade-in" data-memory-id="{{ memory.id }}">
+  <span class="washi-tape washi-tape--{{ tape_variant }}" aria-hidden="true"></span>
+
+  <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}" class="polaroid-frame polaroid-frame--{{ cover.frame_style if cover else 'classic' }}" aria-label="Ver recuerdo {{ memory.title }}">
+    {% if cover %}
+      <img
+        src="{{ url_for('public.serve_photo', photo_id=cover.id, variant='thumb') }}"
+        alt="{{ cover.caption or memory.title }}"
+        class="polaroid-frame__img"
+        loading="lazy"
+        decoding="async"
+      >
+      <span class="polaroid-frame__overlay" aria-hidden="true"></span>
+      {% if photos|length > 1 %}
+        <span class="polaroid-frame__count">+{{ photos|length - 1 }} fotos</span>
+      {% endif %}
+    {% else %}
+      <div class="polaroid-frame__empty">
+        <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker" loading="lazy">
+        <span class="font-hand" style="font-size:1.25rem;">Recuerdo escrito en el diario</span>
+      </div>
+      <span class="polaroid-frame__overlay" aria-hidden="true"></span>
+    {% endif %}
+  </a>
+
+  <div class="memory-card__meta">
+    <time class="memory-card__date" datetime="{{ memory.event_date.isoformat() }}">
+      {{ icon('calendar', 'sm') }} {{ memory.event_date | date_es }}
+    </time>
+    <div style="display:flex; gap:0.3rem; flex-wrap:wrap; justify-content:flex-end;">
+      {% if memory.is_demo %}
+        <span class="badge badge--demo">Ejemplo de prueba</span>
+      {% endif %}
+      {% if memory.status == 'draft' %}
+        <span class="badge badge--draft">Borrador</span>
+      {% endif %}
+      {% if memory.category %}
+        <a href="{{ url_for('public.feed', categoria=memory.category.slug) }}" class="badge" style="background-color: {{ memory.category.accent_color }};">
+          {{ memory.category.name }}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <h2 class="memory-card__title">
+    <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}">{{ memory.title }}</a>
+  </h2>
+
+  <p class="memory-card__excerpt">{{ memory.description }}</p>
+
+  {% if memory.why_keep %}
+    <blockquote class="memory-card__why">
+      “{{ memory.why_keep[:130] }}{% if memory.why_keep|length > 130 %}…{% endif %}”
+    </blockquote>
+  {% endif %}
+
+  {% if memory.tags %}
+    <div class="memory-card__tags">
+      {% for tag in memory.tags[:5] %}
+        <a href="{{ url_for('public.feed', etiqueta=tag.slug) }}" class="badge badge--ivory">#{{ tag.name }}</a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="memory-card__footer">
+    <span class="author-chip">
+      <span class="avatar-badge" style="background-color: {{ memory.author.avatar_color if memory.author else '#F7E4A1' }};">
+        {{ memory.author.initials if memory.author else 'NH' }}
+      </span>
+      <span>{{ memory.author.display_name if memory.author else 'Amigo' }}</span>
+    </span>
+
+    <div class="card-actions">
+      <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}#comentarios" class="fav-btn" title="Comentarios">
+        {{ icon('comment', 'sm') }}
+        <span>{{ memory.visible_comments | length }}</span>
+      </a>
+
+      {% if current_user.is_authenticated %}
+        <button
+          type="button"
+          class="fav-btn {{ 'is-active' if is_personal_fav else '' }}"
+          data-fav-toggle
+          data-memory-id="{{ memory.id }}"
+          data-scope="personal"
+          aria-pressed="{{ 'true' if is_personal_fav else 'false' }}"
+          title="Guardar en mis favoritos"
+        >
+          {{ icon('heart', 'sm', filled=is_personal_fav) }}
+        </button>
+      {% elif is_shared_fav %}
+        <span class="badge badge--pink" title="Destacado en favoritos del álbum">{{ icon('star', 'sm', filled=true) }}</span>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endmacro %}

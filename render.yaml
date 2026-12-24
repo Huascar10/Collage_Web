@@ -1,0 +1,35 @@
+# Blueprint preparado para despliegue futuro en Render (plan gratuito)
+# NO contiene credenciales reales. Configurar los valores secretos desde el panel de Render.
+services:
+  - type: web
+    name: nuestra-historia
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && flask --app run db upgrade && flask --app run seed-categories
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: FLASK_ENV
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        value: auto

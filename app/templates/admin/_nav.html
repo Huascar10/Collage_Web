@@ -1,0 +1,24 @@
+{% from "components/icons.html" import icon %}
+<nav class="admin-nav" aria-label="Secciones de administración">
+  <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.dashboard' else 'btn-ghost' }}">
+    {{ icon('shield', 'sm') }} Resumen
+  </a>
+  <a href="{{ url_for('admin.users') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.users' else 'btn-ghost' }}">
+    {{ icon('user', 'sm') }} Cuentas privadas
+  </a>
+  <a href="{{ url_for('admin.categories') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.categories' else 'btn-ghost' }}">
+    Categorías
+  </a>
+  <a href="{{ url_for('admin.timeline') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.timeline' else 'btn-ghost' }}">
+    {{ icon('timeline', 'sm') }} Línea del tiempo
+  </a>
+  <a href="{{ url_for('admin.comments') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.comments' else 'btn-ghost' }}">
+    {{ icon('comment', 'sm') }} Comentarios
+  </a>
+  <a href="{{ url_for('admin.activity') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.activity' else 'btn-ghost' }}">
+    Actividad
+  </a>
+  <a href="{{ url_for('admin.settings') }}" class="btn btn-sm {{ 'btn-primary' if request.endpoint == 'admin.settings' else 'btn-ghost' }}">
+    {{ icon('settings', 'sm') }} Ajustes
+  </a>
+</nav>
