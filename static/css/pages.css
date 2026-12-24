@@ -511,3 +511,98 @@ html.has-asset-frame-butter .hero-polaroid__caption {
 .inline-form {
   display: inline;
 }
+
+/* Vista previa Open Graph estilo burbuja de WhatsApp (/compartir) */
+.wa-preview-stage {
+  padding: 0.9rem;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(183, 201, 168, 0.24), rgba(254, 244, 205, 0.7));
+  border: 1.5px dashed rgba(121, 86, 56, 0.24);
+  margin-bottom: var(--space-3);
+}
+
+.wa-bubble {
+  max-width: 100%;
+  background: #eaf4df;
+  border: 1px solid rgba(103, 134, 88, 0.28);
+  border-radius: 12px 12px 4px 12px;
+  padding: 0.45rem;
+  box-shadow: 0 6px 18px rgba(91, 62, 38, 0.1);
+}
+
+.wa-bubble__card {
+  background: #fffcef;
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid rgba(121, 86, 56, 0.14);
+}
+
+.wa-bubble__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  background: var(--color-cream);
+}
+
+.wa-bubble__meta {
+  padding: 0.65rem 0.8rem 0.72rem;
+}
+
+.wa-bubble__title {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.3;
+  color: var(--color-brown-deep);
+  margin-bottom: 0.22rem;
+}
+
+.wa-bubble__desc {
+  margin: 0 0 0.3rem;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--color-brown-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wa-bubble__domain {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--color-brown-muted);
+  opacity: 0.85;
+  word-break: break-all;
+}
+
+.wa-bubble__link-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.35rem 0.12rem;
+}
+
+.wa-bubble__url {
+  font-size: 0.78rem;
+  color: #5b4a2f;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.wa-bubble__time {
+  font-size: 0.72rem;
+  color: #5c8a66;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.og-spec-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: var(--space-4);
+}

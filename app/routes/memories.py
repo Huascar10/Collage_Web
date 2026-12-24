@@ -16,10 +16,12 @@ from app.services import (
     create_timeline_event,
     delete_comment,
     delete_memory,
+    get_site_settings,
     list_favorites_for_view,
     toggle_favorite,
     update_memory,
 )
+from app.utils.opengraph import build_og_metadata
 
 memories_bp = Blueprint("memories", __name__)
 
@@ -213,10 +215,18 @@ def remove_comment(comment_id: int):
 @memories_bp.route("/favoritos")
 def favorites():
     personal, shared = list_favorites_for_view(current_user)
+    settings = get_site_settings()
+    og = build_og_metadata(
+        title=f"Favoritos — {settings['album_title']}",
+        description="Los recuerdos favoritos e imprescindibles elegidos en nuestro álbum colaborativo.",
+        path="/favoritos",
+        site_settings=settings,
+    )
     return render_template(
         "memories/favorites.html",
         personal_favorites=personal,
         shared_favorites=shared,
+        og=og,
     )
 
 

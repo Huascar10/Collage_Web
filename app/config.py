@@ -82,8 +82,11 @@ class BaseConfig:
     LOGIN_LOCKOUT_MINUTES = 15
     MAX_PRIVATE_ACCOUNTS = 3
 
-    # URL pública canónica (para Open Graph / QR en producción)
-    PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+    # URL pública canónica (para Open Graph / WhatsApp / QR en producción;
+    # en Render toma RENDER_EXTERNAL_URL automáticamente si PUBLIC_BASE_URL está vacío)
+    PUBLIC_BASE_URL = (
+        os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or ""
+    ).strip().rstrip("/")
 
     # Paginación
     MEMORIES_PER_PAGE = 9

@@ -2,7 +2,7 @@
 
 Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, los ornamentos SVG artesanales, las fuentes locales SIL OFL, los iconos PWA, la banda sonora real y el motor procedural de sonido de papel.
 
-- **Resumen actual (Fase 4):** **42 / 42 recursos gráficos completados e integrados** (**0 pendientes**, incluyendo versión móvil 9:16 del fondo artístico y 9 recursos renovados con Nano Banana) · **14 archivos tipográficos locales** (`Caveat`, `Patrick Hand`, `Lora`) · **1 pista musical real** desde `Music/` · **Sonido real de pasar hoja recortado (`0–1.488 s`)** en `static/assets/sfx/page-flip.mp3`.
+- **Resumen actual (Fase 5+):** **43 / 43 recursos gráficos completados e integrados** (**0 pendientes**, incluyendo versión móvil 9:16 del fondo artístico, 9 recursos renovados con Nano Banana y portada social Open Graph JPEG `cover-social.jpg` < 300 KB para WhatsApp) · **14 archivos tipográficos locales** (`Caveat`, `Patrick Hand`, `Lora`) · **1 pista musical real** desde `Music/` · **Sonido real de pasar hoja recortado (`0–1.488 s`)** en `static/assets/sfx/page-flip.mp3`.
 
 ---
 
@@ -11,7 +11,8 @@ Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, l
 | Recurso | Ruta | Sección / Uso en la web | Estado | Integración |
 |---|---|---|---|---|
 | `logo-symbol.png` | `static/assets/branding/logo-symbol.png` | Cabecera, portada, login, banner PWA, guardas 3D del libro e iconos PWA | **Disponible (Nano Banana)** | `base.html`, `welcome.html`, `login.html`, `book-navigator.js` |
-| `cover-social.webp` | `static/assets/branding/cover-social.webp` | Metadatos Open Graph (`og:image`), Twitter Card y vista previa WhatsApp | **Disponible (Nano Banana)** | `base.html`, `public/share.html` |
+| `cover-social.jpg` | `static/assets/branding/cover-social.jpg` | Portada principal Open Graph (`og:image`), Twitter Card y vista previa WhatsApp (1200×630 JPEG < 300 KB) | **Disponible (Nano Banana)** | `base.html`, `public/share.html`, `/og/cover.jpg` |
+| `cover-social.webp` | `static/assets/branding/cover-social.webp` | Copia sincronizada WebP de la portada social oficial (1200×630) | **Disponible (Nano Banana)** | Respaldo sincronizado |
 
 ---
 

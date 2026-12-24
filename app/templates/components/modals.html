@@ -32,14 +32,24 @@
     </div>
 
     <div style="display:flex; flex-wrap:wrap; gap:0.6rem; justify-content:space-between; align-items:center;">
-      <button type="button" class="btn btn-pink" id="webShareBtn" hidden>
+      <a
+        id="whatsappShareBtn"
+        href="https://wa.me/"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-sage btn-sm"
+        data-no-flip
+      >
+        {{ icon('whatsapp', 'sm') }} WhatsApp
+      </a>
+      <button type="button" class="btn btn-pink btn-sm" id="webShareBtn" hidden>
         {{ icon('share', 'sm') }} Compartir ahora
       </button>
-      <a id="downloadQrBtn" href="#" download="nuestra-historia-qr.svg" class="btn btn-ghost">
+      <a id="downloadQrBtn" href="#" download="nuestra-historia-qr.svg" class="btn btn-ghost btn-sm" data-no-flip>
         {{ icon('download', 'sm') }} Descargar QR (SVG)
       </a>
       <a href="{{ url_for('public.share_page') }}" class="btn btn-ghost btn-sm">
-        Página de QR completo
+        Vista previa y QR
       </a>
     </div>
   </div>

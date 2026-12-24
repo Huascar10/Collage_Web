@@ -53,9 +53,9 @@ Configurar únicamente desde el panel seguro de Render (nunca en el repositorio)
 ## 5. Dominio, HTTPS y vista previa de WhatsApp
 
 - [ ] Confirmar que el sitio responde únicamente sobre **HTTPS** (necesario para Service Worker, PWA instalable, Web Share API y cookies seguras).
-- [ ] Configurar `PUBLIC_BASE_URL` con el dominio definitivo (ej. `https://nuestrahistoria.onrender.com` o dominio personalizado).
-- [ ] Verificar que `https://<tu-dominio>/static/assets/branding/cover-social.webp` devuelve `200 OK` y `image/webp`.
-- [ ] Probar compartir el enlace en WhatsApp (si cambiaste textos o imagen después de una prueba previa, recuerda que WhatsApp cachea la vista previa; añade `?v=2` temporalmente para comprobar cambios).
+- [ ] Configurar `PUBLIC_BASE_URL` con el dominio definitivo (ej. `https://nuestrahistoria.onrender.com` o dominio personalizado; si queda vacío en Render se toma `RENDER_EXTERNAL_URL` automáticamente).
+- [ ] Verificar que `https://<tu-dominio>/static/assets/branding/cover-social.jpg` y `https://<tu-dominio>/og/cover.jpg` devuelven `200 OK`, `image/jpeg`, `1200×630` y peso `< 300 KB`.
+- [ ] Probar compartir el enlace en WhatsApp (si cambiaste textos o imagen después de una prueba previa, recuerda que WhatsApp cachea la vista previa; añade `?v=2` temporalmente o revisa el hash `?v=` automático en `og:image`).
 - [ ] Descargar e imprimir/compartir el código QR definitivo desde `/compartir` una vez activo el dominio final.
 
 ## 6. Migraciones y cuenta inicial de administrador

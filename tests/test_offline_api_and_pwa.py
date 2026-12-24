@@ -107,5 +107,5 @@ def test_qr_encoder_and_open_graph_metadata(client):
 
     welcome_html = client.get("/").get_data(as_text=True)
     assert 'property="og:image"' in welcome_html
-    assert "cover-social.webp" in welcome_html
+    assert "cover-social.jpg" in welcome_html
     assert 'property="og:title"' in welcome_html

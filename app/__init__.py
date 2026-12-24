@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -22,6 +23,7 @@ from app.utils.assets import (
     get_protagonist_photos,
 )
 from app.utils.dates import format_date_es, format_datetime_es
+from app.utils.opengraph import build_og_metadata
 
 
 def create_app(env_name: str | None = None, config_overrides: dict | None = None) -> Flask:
@@ -40,8 +42,15 @@ def create_app(env_name: str | None = None, config_overrides: dict | None = None
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Soporte para reverse proxy (Render HTTPS)
-    if env_name == "production" or app.config.get("SESSION_COOKIE_SECURE"):
+    # Soporte para reverse proxy (Render HTTPS): activa ProxyFix en producción aunque create_app() reciba env_name=None
+    is_production = (
+        env_name == "production"
+        or (os.getenv("APP_ENV") or "").strip().lower() == "production"
+        or (os.getenv("FLASK_ENV") or "").strip().lower() == "production"
+        or bool(os.getenv("RENDER"))
+        or bool(app.config.get("SESSION_COOKIE_SECURE"))
+    )
+    if is_production and not app.config.get("TESTING"):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[assignment]
 
     # Inicializar extensiones
@@ -76,8 +85,19 @@ def create_app(env_name: str | None = None, config_overrides: dict | None = None
         settings = get_site_settings()
         ambient_photos = get_ambient_background_photos(limit=6)
         protagonist_photos = get_protagonist_photos()
+
+        private_endpoints = {"auth.login", "auth.account", "memories.create", "memories.edit"}
+        robots = "noindex, nofollow" if (
+            request.blueprint == "admin" or request.endpoint in private_endpoints
+        ) else ""
+        default_og = build_og_metadata(
+            site_settings=settings,
+            robots=robots,
+        )
+
         return {
             "site_settings": settings,
+            "og": default_og,
             "assets_available": assets,
             "music_tracks": music_tracks,
             "sfx_effects": sfx_effects,

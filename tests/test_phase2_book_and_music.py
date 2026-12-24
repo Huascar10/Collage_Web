@@ -146,7 +146,7 @@ def test_all_manifest_assets_mobile_bg_and_local_fonts_present(app):
 
     assets_root = Path("static/assets")
     image_assets = [p for p in assets_root.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".webp", ".jpg")]
-    assert len(image_assets) == 42, f"Se esperaban 42 recursos gráficos (41 originales + fondo móvil 9:16) y se encontraron {len(image_assets)}"
+    assert len(image_assets) == 43, f"Se esperaban 43 recursos gráficos (42 anteriores + cover-social.jpg Open Graph) y se encontraron {len(image_assets)}"
 
     fonts_dir = Path("static/fonts")
     assert (fonts_dir / "fonts.css").is_file()

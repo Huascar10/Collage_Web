@@ -121,7 +121,13 @@
       return false;
     }
     if (url.origin !== window.location.origin) return false;
-    if (url.pathname.startsWith("/media/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/static/")) {
+    if (
+      url.pathname.startsWith("/media/") ||
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/static/") ||
+      url.pathname.startsWith("/og/") ||
+      url.pathname === "/robots.txt"
+    ) {
       return false;
     }
     if (normalizePath(url.pathname) === normalizePath(window.location.pathname) && url.search === window.location.search && url.hash) {
@@ -212,6 +218,37 @@
     if (newCsrf && curCsrf) {
       curCsrf.setAttribute("content", newCsrf.getAttribute("content") || "");
     }
+
+    // Sincronizar metadatos Open Graph, Twitter Card, descripción y URL canónica al pasar de página
+    const syncMeta = (selector) => {
+      const incoming = doc.querySelector(selector);
+      const current = document.querySelector(selector);
+      if (incoming && current) {
+        current.setAttribute("content", incoming.getAttribute("content") || "");
+      }
+    };
+    [
+      'meta[name="description"]',
+      'meta[property="og:type"]',
+      'meta[property="og:title"]',
+      'meta[property="og:description"]',
+      'meta[property="og:url"]',
+      'meta[property="og:image"]',
+      'meta[property="og:image:url"]',
+      'meta[property="og:image:alt"]',
+      'meta[name="twitter:url"]',
+      'meta[name="twitter:title"]',
+      'meta[name="twitter:description"]',
+      'meta[name="twitter:image"]',
+      'meta[name="twitter:image:alt"]'
+    ].forEach(syncMeta);
+
+    const newCanonical = doc.querySelector('link[rel="canonical"]');
+    const curCanonical = document.querySelector('link[rel="canonical"]');
+    if (newCanonical && curCanonical) {
+      curCanonical.setAttribute("href", newCanonical.getAttribute("href") || "");
+    }
+
     if (doc.body) {
       if (doc.body.dataset.authenticated) {
         document.body.dataset.authenticated = doc.body.dataset.authenticated;

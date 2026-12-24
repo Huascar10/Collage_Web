@@ -1,5 +1,5 @@
 /* Service Worker de Nuestra Historia — Caché de shell, recursos estáticos y fotografías */
-const CACHE_VERSION = "nh-v8";
+const CACHE_VERSION = "nh-v9";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
@@ -44,6 +44,7 @@ const PRECACHE_URLS = [
   "/static/js/story-intro.js",
   "/static/js/pwa.js",
   "/static/assets/branding/logo-symbol.png",
+  "/static/assets/branding/cover-social.jpg",
   "/static/assets/backgrounds/paper-main.webp",
   "/static/assets/backgrounds/paper-main-mobile.webp",
   "/static/assets/backgrounds/paper-butter.webp",
@@ -115,8 +116,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // No almacenar en caché rutas privadas administrativas ni sesiones
-  if (url.pathname.startsWith("/admin") || url.pathname.startsWith("/mi-cuenta") || url.pathname.startsWith("/iniciar-sesion")) {
+  // No almacenar en caché rutas privadas administrativas, sesiones ni endpoints Open Graph / robots
+  if (
+    url.pathname.startsWith("/admin") ||
+    url.pathname.startsWith("/mi-cuenta") ||
+    url.pathname.startsWith("/iniciar-sesion") ||
+    url.pathname.startsWith("/og/") ||
+    url.pathname === "/robots.txt"
+  ) {
     return;
   }
 

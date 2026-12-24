@@ -87,6 +87,18 @@
     const downloadQrBtn = document.getElementById("downloadQrBtn");
     const copyShareLinkBtn = document.getElementById("copyShareLinkBtn");
     const webShareBtn = document.getElementById("webShareBtn");
+    const whatsappShareBtn = document.getElementById("whatsappShareBtn");
+
+    function getCurrentOgMeta() {
+      const ogTitleEl = document.querySelector('meta[property="og:title"]');
+      const ogDescEl = document.querySelector('meta[property="og:description"]');
+      return {
+        title: (ogTitleEl && ogTitleEl.getAttribute("content")) || document.title || "Nuestra Historia",
+        description:
+          (ogDescEl && ogDescEl.getAttribute("content")) ||
+          "Tres personas, cientos de recuerdos y una historia que sigue creciendo."
+      };
+    }
 
     document.addEventListener("click", (e) => {
       const trigger = e.target.closest("[data-open-share]");
@@ -94,10 +106,15 @@
       const path = trigger.getAttribute("data-share-path") || "/";
       const fullUrl = new URL(path, window.location.origin).href;
       const qrEndpoint = `/api/v1/qr.svg?path=${encodeURIComponent(path)}`;
+      const meta = getCurrentOgMeta();
 
       if (shareUrlInput) shareUrlInput.value = fullUrl;
       if (shareQrImg) shareQrImg.src = qrEndpoint;
       if (downloadQrBtn) downloadQrBtn.href = qrEndpoint;
+      if (whatsappShareBtn) {
+        const waText = `${meta.title} — ${meta.description}\n${fullUrl}`;
+        whatsappShareBtn.href = `https://wa.me/?text=${encodeURIComponent(waText)}`;
+      }
       if (webShareBtn) webShareBtn.hidden = !navigator.share;
       shareModal.hidden = false;
     });
@@ -116,10 +133,11 @@
     if (webShareBtn && shareUrlInput) {
       webShareBtn.addEventListener("click", async () => {
         if (!navigator.share) return;
+        const meta = getCurrentOgMeta();
         try {
           await navigator.share({
-            title: document.title,
-            text: "Tres personas, cientos de recuerdos y una historia que sigue creciendo.",
+            title: meta.title,
+            text: meta.description,
             url: shareUrlInput.value
           });
         } catch {}
@@ -140,10 +158,11 @@
       const nativeBtn = e.target.closest("[data-native-share]");
       if (nativeBtn) {
         const url = nativeBtn.getAttribute("data-share-url") || window.location.href;
-        const title = nativeBtn.getAttribute("data-share-title") || document.title;
+        const title = nativeBtn.getAttribute("data-share-title") || getCurrentOgMeta().title;
+        const text = nativeBtn.getAttribute("data-share-text") || getCurrentOgMeta().description;
         if (navigator.share) {
           try {
-            await navigator.share({ title, url });
+            await navigator.share({ title, text, url });
           } catch {}
         } else {
           await copyToClipboard(url);
