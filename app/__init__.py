@@ -137,3 +137,10 @@ def create_app(env_name: str | None = None, config_overrides: dict | None = None
     register_cli(app)
 
     return app
+
+
+def __getattr__(name: str):
+    """Compatibilidad con `gunicorn app:app` si Render usa el comando de arranque por defecto."""
+    if name == "app":
+        return create_app()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
