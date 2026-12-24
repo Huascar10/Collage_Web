@@ -130,15 +130,30 @@ El archivo `capacitor.config.json` deja lista la configuración base para envolv
 
 ---
 
-## Música ambiental
+## Navegación 3D tipo libro abierto (Page-Curl articulado) y gestos táctiles
 
-El reproductor está integrado y respeta estrictamente las restricciones de *autoplay* del navegador (solo inicia tras interacción del usuario). Coloca tus pistas instrumentales originales en `static/assets/music/`:
+La aplicación funciona como un **libro físico de recuerdos de doble página** sobre la arquitectura Flask existente ([book-navigator.js](static/js/book-navigator.js) y [book.css](static/css/book.css)):
 
-- `welcome.mp3`
-- `memories-01.mp3`
-- `memories-02.mp3`
+- **Estructura real de doble página:** La portada (`/`) se presenta como una cubierta frontal independiente; al abrir el álbum (`>= 920 px`), cada sección muestra permanentemente dos páginas enfrentadas (izquierda + lomo central cosido + derecha) sin dejar lados vacíos. En móviles (`< 920 px`) se adapta automáticamente a una hoja individual legible sin desbordamiento horizontal.
+- **Curvatura real multi-segmento (`1.32 s`):** En lugar de rotar una tarjeta plana, el motor articula una cadena anidada de **10 franjas 3D** con sombreado continuo sin bandas y `requestAnimationFrame`: primero se despega la esquina exterior, luego la hoja se arquea progresivamente al cruzar el lomo mostrando su reverso real (la siguiente página opuesta sin efecto espejo) con sombras móviles e iluminación dinámica por segmento, y finalmente se asienta con desaceleración suave.
+- **Bidireccional y protegido:** Avanzar o retroceder (incluidos los botones Atrás/Adelante del navegador y la barra de folio inferior) aplica el giro correspondiente y bloquea clics rápidos durante la animación para evitar conflictos de estado o sonidos superpuestos.
+- **Gestos táctiles en Android/móvil:** Deslizar horizontalmente (`>= 74 px`, ángulo claramente horizontal) pasa a la página siguiente o anterior sin interferir con el scroll vertical, formularios, modales ni galerías.
+- **Tipografía local sin dependencias externas:** Todas las fuentes (`Caveat`, `Patrick Hand`, `Lora`, licencia SIL OFL) se sirven localmente desde `static/fonts/` para verse de forma idéntica en escritorio, Android Chrome y modo offline.
+- **Accesibilidad:** Respeta automáticamente `prefers-reduced-motion: reduce` manteniendo el cambio de página sin recarga y sin interrumpir la música.
 
-Mientras no existan archivos reales, el reproductor muestra discretamente *«Música ambiental: próximamente»* sin falsificar reproducción ni generar errores 404.
+### Cómo probar la experiencia móvil
+- En escritorio: abre DevTools (`F12`), activa la barra de dispositivo móvil (*Toggle Device Toolbar*), elige un perfil Android (ej. `390×844` vertical y `844×390` horizontal) y prueba el deslizamiento táctil, el botón compacto de sonido arriba a la izquierda y el lightbox.
+- En un teléfono Android en la misma red Wi-Fi: ejecuta `$env:HOST="0.0.0.0"; python run.py` y abre `http://<IP-de-tu-PC>:5000` en Android Chrome.
+
+---
+
+## Música del álbum (arriba a la izquierda) y sonido realista de papel
+
+- **Reproductor compacto fijo:** Ubicado permanentemente en la esquina superior izquierda (`position: fixed; top: 12px; left: 12px;`) sin desplazarse al hacer scroll. Contraído es un botón circular pequeño con disco de vinilo; al pulsarlo despliega el panel con reproducción, progreso, volumen, silencio y controles del sonido de papel, cerrándose al pulsar fuera o con `Escape`.
+- **Pista real detectada automáticamente:** El backend descubre archivos de audio reales (`.mp3`, `.ogg`, `.wav`, `.m4a`, `.webm`) en `Music/` (donde reside `denis-pavlov-music-adventure-inspiring-uplifting-motivational-travel-music-654389.mp3`, servido con HTTP Range `206` en `/media/music/<archivo>`) y en `static/assets/music/`.
+- **Añadir más pistas:** Basta con copiar nuevos archivos `.mp3` en `Music/` o `static/assets/music/`; el reproductor ([music-player.js](static/js/music-player.js)) habilitará automáticamente los botones de pista anterior/siguiente.
+- **Política de autoplay y persistencia:** La música **nunca** inicia automáticamente sin interacción; continúa sin reiniciarse ni duplicarse al pasar páginas. Incluye una casilla opcional (*«Reanudar música al primer toque»*) que respeta las políticas del navegador y recuerda si el usuario pausó explícitamente.
+- **Sonido realista de pasar hoja (`static/js/sfx.js`):** Genera un roce orgánico de papel en 4 etapas mediante Web Audio API (roce de yema, aire, crujido fibroso y asentamiento suave) sincronizado con los `1.32 s` del giro, con encendido y volumen independientes de la música y prevención de superposiciones. Si en el futuro colocas archivos reales (`page-flip.mp3`, `camera-shutter.mp3`, `letter-open.mp3`) en `static/assets/sfx/`, se usarán automáticamente con prioridad.
 
 ---
 

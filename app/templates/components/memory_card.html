@@ -1,14 +1,22 @@
 {% from "components/icons.html" import icon %}
-{% macro memory_card(memory, current_user, tape_variant='yellow') %}
+{% macro memory_card(memory, current_user, tape_variant='yellow', tape_pos='center', default_frame='classic', card_index=0) %}
 {% set photos = memory.visible_photos %}
 {% set cover = photos[0] if photos else none %}
+{% set frame_choice = cover.frame_style if (cover and cover.frame_style) else default_frame %}
 {% set uid = current_user.id if current_user.is_authenticated else none %}
 {% set is_personal_fav = (memory.favorites | selectattr('user_id', 'equalto', uid) | selectattr('scope', 'equalto', 'personal') | list | length) > 0 if uid else false %}
 {% set is_shared_fav = (memory.favorites | selectattr('scope', 'equalto', 'shared') | list | length) > 0 %}
 <article class="memory-card fade-in" data-memory-id="{{ memory.id }}">
-  <span class="washi-tape washi-tape--{{ tape_variant }}" aria-hidden="true"></span>
+  <span class="washi-tape washi-tape--{{ tape_variant }}{% if tape_pos != 'center' %} washi-tape--pos-{{ tape_pos }}{% endif %}" aria-hidden="true"></span>
 
-  <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}" class="polaroid-frame polaroid-frame--{{ cover.frame_style if cover else 'classic' }}" aria-label="Ver recuerdo {{ memory.title }}">
+  {# Micro-acento artesanal sutil en tarjetas alternas (nunca tapa texto ni botones) #}
+  {% if card_index % 3 == 0 %}
+    <img src="{{ url_for('static', filename='assets/decorations/tiny-sparkles.png') }}" alt="" class="memory-card__doodle" aria-hidden="true">
+  {% elif card_index % 3 == 1 %}
+    <img src="{{ url_for('static', filename='assets/decorations/heart-doodle.png') }}" alt="" class="memory-card__doodle" aria-hidden="true">
+  {% endif %}
+
+  <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}" class="polaroid-frame polaroid-frame--{{ frame_choice }}" aria-label="Ver recuerdo {{ memory.title }}">
     {% if cover %}
       <img
         src="{{ url_for('public.serve_photo', photo_id=cover.id, variant='thumb') }}"
@@ -31,7 +39,7 @@
   </a>
 
   <div class="memory-card__meta">
-    <time class="memory-card__date" datetime="{{ memory.event_date.isoformat() }}">
+    <time class="paper-label" style="font-size:0.98rem; min-height:30px; padding:0.28rem 0.9rem;" datetime="{{ memory.event_date.isoformat() }}">
       {{ icon('calendar', 'sm') }} {{ memory.event_date | date_es }}
     </time>
     <div style="display:flex; gap:0.3rem; flex-wrap:wrap; justify-content:flex-end;">

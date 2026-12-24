@@ -21,6 +21,7 @@ from app.extensions import db
 from app.models import Category, Memory, MemoryPhoto, MemoryTag, Tag, TimelineEvent, User
 from app.services import get_random_published_memory, list_gallery_photos, list_memories, list_timeline_events
 from app.storage import get_storage_backend
+from app.utils.assets import ALLOWED_AUDIO_EXTENSIONS, get_project_music_dir
 from app.utils.dates import parse_iso_date
 from app.utils.qr import generate_qr_svg
 
@@ -361,6 +362,23 @@ def serve_photo(photo_id: int):
         response.headers["Cache-Control"] = "public, max-age=86400"
     else:
         response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@public_bp.route("/media/music/<path:filename>")
+def serve_music(filename: str):
+    """Entrega pistas de audio reales ubicadas en `Music/` con soporte Range (206) para reproducción fluida."""
+    from pathlib import Path
+
+    if ".." in Path(filename).parts or Path(filename).suffix.lower() not in ALLOWED_AUDIO_EXTENSIONS:
+        abort(404)
+    music_dir = get_project_music_dir()
+    target = (music_dir / filename).resolve()
+    if not music_dir.is_dir() or music_dir.resolve() not in target.parents or not target.is_file():
+        abort(404)
+    response = make_response(send_from_directory(str(music_dir.resolve()), filename, conditional=True))
+    response.headers.setdefault("Cache-Control", "public, max-age=86400")
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 

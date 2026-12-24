@@ -1,5 +1,12 @@
 """Utilidades compartidas de Nuestra Historia."""
-from app.utils.assets import asset_exists, get_asset_availability, get_available_music_tracks
+from app.utils.assets import (
+    ALLOWED_AUDIO_EXTENSIONS,
+    asset_exists,
+    get_asset_availability,
+    get_available_music_tracks,
+    get_available_sfx,
+    get_project_music_dir,
+)
 from app.utils.dates import format_date_es, format_datetime_es, parse_iso_date
 from app.utils.qr import generate_qr_matrix, generate_qr_svg
 from app.utils.validation import (

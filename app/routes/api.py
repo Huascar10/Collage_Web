@@ -21,7 +21,7 @@ from app.services import (
     toggle_favorite,
     update_memory,
 )
-from app.utils.assets import get_available_music_tracks
+from app.utils.assets import get_available_music_tracks, get_available_sfx
 from app.utils.qr import generate_qr_svg
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -222,8 +222,20 @@ def api_music_tracks():
         {
             "available": bool(tracks),
             "tracks": tracks,
-            "expected_directory": "static/assets/music/",
-            "expected_files": ["welcome.mp3", "memories-01.mp3", "memories-02.mp3"],
+            "directories": ["Music/", "static/assets/music/"],
+        }
+    )
+
+
+@api_bp.route("/sfx")
+def api_sfx_status():
+    effects = get_available_sfx()
+    return jsonify(
+        {
+            "available": bool(effects),
+            "effects": effects,
+            "expected_directory": "static/assets/sfx/",
+            "expected_names": ["page-flip.mp3", "camera-shutter.mp3", "letter-open.mp3"],
         }
     )
 

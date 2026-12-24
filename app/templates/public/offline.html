@@ -1,29 +1,46 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
+{% from "components/ornaments.html" import corner_bracket %}
 
 {% block title %}Sin conexión — {{ site_settings.album_title }}{% endblock %}
 
 {% block content %}
-<section class="empty-state paper-surface paper-surface--lavender fade-in">
-  <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; margin-bottom:var(--space-3);">
-    <img src="{{ url_for('static', filename='assets/stickers/paper-plane.png') }}" alt="" class="sticker" style="width:92px; height:92px;">
-    {% if assets_available.dotted_trail %}
-      <img src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}" alt="" class="dotted-trail-deco" aria-hidden="true">
-    {% endif %}
-  </div>
-  <h1 class="empty-state__title">Estás navegando sin conexión</h1>
-  <p class="empty-state__text">
-    No hay señal en este momento, pero puedes revisar los recuerdos previamente descargados en este dispositivo o preparar uno nuevo para sincronizarlo en cuanto vuelva internet.
-  </p>
-  <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
-    <a href="{{ url_for('public.feed') }}" class="btn btn-primary">{{ icon('book', 'sm') }} Ir al muro en caché</a>
-    <button type="button" class="btn btn-ghost" onclick="window.location.reload()">Reintentar conexión</button>
-  </div>
-</section>
+<div class="book-spread-grid">
+  <section class="book-half book-half--left" data-book-left style="justify-content:center;">
+    {{ corner_bracket('tl') }}
+    <div style="text-align:center; padding:var(--space-4);">
+      <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; margin-bottom:var(--space-3);">
+        <img src="{{ url_for('static', filename='assets/stickers/paper-plane.png') }}" alt="" class="sticker" style="width:86px; height:86px;">
+        {% if assets_available.dotted_trail %}
+          <img src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}" alt="" class="dotted-trail-deco" style="width:130px;" aria-hidden="true">
+        {% endif %}
+      </div>
+      <h1 class="empty-state__title">Estás navegando sin conexión</h1>
+      <p class="empty-state__text">
+        No hay señal en este momento, pero puedes revisar los recuerdos previamente descargados en este dispositivo o preparar uno nuevo para sincronizarlo en cuanto vuelva internet.
+      </p>
+      <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
+        <a href="{{ url_for('public.feed') }}" class="btn btn-primary btn-sm">{{ icon('book', 'sm') }} Ir al muro en caché</a>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="window.location.reload()">Reintentar conexión</button>
+      </div>
+    </div>
+    <div class="book-half__folio"><span>Modo sin conexión</span></div>
+  </section>
 
-<section id="offlineCachedMemories" style="margin-top:var(--space-5);" hidden>
-  <h2 class="section-title" style="text-align:center;">Recuerdos disponibles offline</h2>
-  <p id="offlineLastSyncText" class="muted" style="text-align:center; margin-bottom:var(--space-4);"></p>
-  <div id="offlineCachedGrid" class="memories-grid"></div>
-</section>
+  <section class="book-half book-half--right" data-book-right>
+    {{ corner_bracket('tr') }}
+    <section id="offlineCachedMemories" hidden>
+      <h2 class="section-title">Recuerdos disponibles offline</h2>
+      <p id="offlineLastSyncText" class="muted" style="margin-bottom:var(--space-3);"></p>
+      <div id="offlineCachedGrid" class="memories-grid"></div>
+    </section>
+    <div class="paper-surface paper-surface--butter" style="padding:var(--space-4); margin-top:var(--space-2);">
+      <h2 class="section-title" style="font-size:1.55rem;">¿Cómo funciona el modo offline?</h2>
+      <p class="muted" style="margin:0; font-size:0.92rem;">
+        Todas las hojas y fotografías visitadas se guardan en la caché local del navegador. Si creas un recuerdo sin señal, permanecerá marcado como <strong>Pendiente</strong> hasta que vuelva la conexión.
+      </p>
+    </div>
+    <div class="book-half__folio"><span>Copia local</span></div>
+  </section>
+</div>
 {% endblock %}

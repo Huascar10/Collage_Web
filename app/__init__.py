@@ -15,7 +15,7 @@ from app.extensions import csrf, db, login_manager, migrate
 from app.models import User
 from app.routes import register_blueprints
 from app.services import get_site_settings
-from app.utils.assets import get_asset_availability, get_available_music_tracks
+from app.utils.assets import get_asset_availability, get_available_music_tracks, get_available_sfx
 from app.utils.dates import format_date_es, format_datetime_es
 
 
@@ -67,11 +67,13 @@ def create_app(env_name: str | None = None, config_overrides: dict | None = None
     def inject_globals():
         assets = get_asset_availability()
         music_tracks = get_available_music_tracks()
+        sfx_effects = get_available_sfx()
         settings = get_site_settings()
         return {
             "site_settings": settings,
             "assets_available": assets,
             "music_tracks": music_tracks,
+            "sfx_effects": sfx_effects,
             "current_year": datetime.now(timezone.utc).year,
             "max_photo_mb": app.config.get("MAX_PHOTO_SIZE_MB", 10),
             "max_photos_per_memory": app.config.get("MAX_PHOTOS_PER_MEMORY", 10),

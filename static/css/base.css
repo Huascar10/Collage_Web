@@ -8,6 +8,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -17,9 +21,9 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   font-size: var(--text-base);
-  line-height: 1.65;
+  line-height: 1.72;
   color: var(--color-brown);
   background-color: var(--color-cream);
   /* Fallback artesanal sutil mientras se genera paper-main.webp */
@@ -30,6 +34,11 @@ body {
     linear-gradient(180deg, #FEF6D7 0%, var(--color-cream) 55%, #FDF0C3 100%);
   background-attachment: fixed;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 /* Activación automática de texturas oficiales en cuanto existan en static/assets/ */
@@ -83,8 +92,13 @@ h1, h2, h3, h4 {
 }
 
 .font-hand {
+  font-family: var(--font-script);
+  letter-spacing: 0.015em;
+}
+
+.font-note {
   font-family: var(--font-hand);
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
 }
 
 .font-serif {
@@ -92,16 +106,16 @@ h1, h2, h3, h4 {
 }
 
 .page-title {
-  font-family: var(--font-hand);
-  font-size: clamp(2.1rem, 4.4vw, 3.1rem);
+  font-family: var(--font-script);
+  font-size: clamp(2.2rem, 4.4vw, 3.15rem);
   font-weight: 700;
   color: var(--color-brown);
-  line-height: 1.08;
+  line-height: 1.06;
 }
 
 .section-title {
-  font-family: var(--font-hand);
-  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-family: var(--font-script);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
   font-weight: 700;
   color: var(--color-brown);
 }
@@ -201,10 +215,11 @@ html.has-asset-tex-paper-folded .paper-surface--folded {
   justify-content: center;
   gap: 0.45rem;
   min-height: 44px;
-  padding: 0.6rem 1.2rem;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  font-weight: 700;
+  padding: 0.56rem 1.22rem;
+  font-family: var(--font-hand);
+  font-size: 1.06rem;
+  letter-spacing: 0.02em;
+  font-weight: 400;
   line-height: 1.2;
   color: var(--color-brown-deep);
   background-color: var(--color-ivory);
@@ -310,9 +325,11 @@ html.has-asset-tex-paper-folded .paper-surface--folded {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  padding: 0.24rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0.22rem 0.72rem;
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  letter-spacing: 0.015em;
+  font-weight: 400;
   color: var(--color-brown-deep);
   background-color: var(--color-butter);
   border: 1px dashed var(--color-brown-line);
@@ -349,13 +366,15 @@ html.has-asset-tex-paper-folded .paper-surface--folded {
 }
 
 .form-label {
-  font-weight: 700;
-  font-size: 0.94rem;
+  font-family: var(--font-hand);
+  font-size: 1.06rem;
+  letter-spacing: 0.015em;
   color: var(--color-brown-deep);
 }
 
 .form-hint {
-  font-size: 0.83rem;
+  font-size: 0.84rem;
+  font-style: italic;
   color: var(--color-brown-muted);
   margin: 0;
 }
@@ -365,8 +384,8 @@ html.has-asset-tex-paper-folded .paper-surface--folded {
 .form-textarea {
   width: 100%;
   min-height: 44px;
-  padding: 0.65rem 0.9rem;
-  font-family: var(--font-sans);
+  padding: 0.62rem 0.9rem;
+  font-family: var(--font-serif);
   font-size: 0.98rem;
   color: var(--color-brown-deep);
   background-color: var(--color-ivory);

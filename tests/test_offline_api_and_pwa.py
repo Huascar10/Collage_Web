@@ -23,10 +23,17 @@ def test_pwa_endpoints_health_and_music_status(client):
 
     assert client.get("/offline").status_code == 200
 
-    # Sin pistas falsas en static/assets/music/
+    # Música real descubierta automáticamente desde Music/ (sin falsificar pistas)
     music = client.get("/api/v1/music").get_json()
-    assert music["available"] is False
-    assert music["tracks"] == []
+    assert isinstance(music["tracks"], list)
+    assert music["available"] is (len(music["tracks"]) > 0)
+    for track in music["tracks"]:
+        assert track["url"].startswith(("/media/music/", "/static/assets/music/"))
+
+    # Efectos de sonido opcionales desactivados mientras no existan archivos reales en static/assets/sfx/
+    sfx = client.get("/api/v1/sfx").get_json()
+    assert sfx["available"] is False
+    assert sfx["effects"] == {}
 
 
 def test_offline_sync_idempotency_and_conflict_detection(app, client, users):

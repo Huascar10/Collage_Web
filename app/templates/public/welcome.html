@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/memory_card.html" import memory_card %}
+{% from "components/ornaments.html" import sketch_divider, corner_bracket %}
 
+{% block book_view %}cover{% endblock %}
 {% block title %}{{ site_settings.album_title }} — Portada{% endblock %}
 
 {% block content %}
-<section class="welcome-hero paper-surface paper-surface--folded fade-in">
-  {# Decoraciones verificadas colocadas estratégicamente (sin saturar) #}
+<section class="welcome-hero fade-in" style="padding:clamp(1rem, 3vw, 2.2rem) clamp(0.4rem, 2vw, 1.2rem);">
+  {{ corner_bracket('tr') }}
+  {{ corner_bracket('bl') }}
+  {# Decoraciones artesanales integradas en la primera página del álbum #}
   {% if assets_available.flowers_corner %}
     <img src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}" alt="" class="welcome-flowers-corner" aria-hidden="true">
   {% endif %}
@@ -19,6 +23,12 @@
       alt="Emblema de {{ site_settings.album_title }}"
       class="welcome-emblem"
     >
+    <div style="margin-bottom:0.45rem; display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+      <span class="butter-label" style="font-size:1rem;">Álbum colaborativo · 3 mejores amigos</span>
+      {% if assets_available.stamp_heart %}
+        <img src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}" alt="" class="postage-stamp postage-stamp--sm" aria-hidden="true">
+      {% endif %}
+    </div>
     <h1 class="welcome-title" style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
       <span>{{ site_settings.album_title }}</span>
       {% if assets_available.tiny_sparkles %}
@@ -27,17 +37,14 @@
     </h1>
     <p class="welcome-subtitle">{{ site_settings.album_subtitle }}</p>
     <p class="welcome-tagline">
-      {{ site_settings.welcome_note }}
-      {% if assets_available.heart_doodle %}
-        <img src="{{ url_for('static', filename='assets/decorations/heart-doodle.png') }}" alt="" class="doodle-inline" aria-hidden="true">
-      {% endif %}
+      {{ site_settings.welcome_note }}&nbsp;{% if assets_available.heart_doodle %}<img src="{{ url_for('static', filename='assets/decorations/heart-doodle.png') }}" alt="" class="doodle-inline" aria-hidden="true">{% endif %}
     </p>
 
     <div class="welcome-cta-group">
-      <a href="{{ url_for('public.feed') }}" class="btn btn-primary btn-lg">
+      <a href="{{ url_for('public.feed') }}" class="btn btn-primary btn-lg" data-flip-dir="1">
         {{ icon('book') }} Entrar a nuestra historia
       </a>
-      <a href="{{ url_for('public.surprise') }}" class="btn btn-pink btn-lg">
+      <a href="{{ url_for('public.surprise') }}" class="btn btn-pink btn-lg" data-flip-dir="1">
         {{ icon('sparkles') }} Sorpréndeme con un recuerdo
       </a>
       {% if current_user.is_authenticated %}
@@ -49,97 +56,111 @@
 
     {% if assets_available.arrow_doodle %}
       <div class="welcome-arrow-hint" aria-hidden="true">
-        <span>Nuestro rincón Polaroid</span>
+        <span>Abre las páginas de nuestro rincón Polaroid</span>
         <img src="{{ url_for('static', filename='assets/decorations/arrow-doodle.png') }}" alt="" class="arrow-doodle-deco">
       </div>
     {% endif %}
   </div>
 
+  {# Composición collage Polaroid en capas (como álbum físico pegado a mano) #}
   <div class="welcome-polaroid-stage">
     {% if assets_available.dotted_trail %}
       <img src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}" alt="" class="welcome-trail-top" aria-hidden="true">
     {% endif %}
-    <div class="hero-polaroid">
-      <span class="washi-tape washi-tape--yellow" aria-hidden="true"></span>
-      <div class="hero-polaroid__window">
-        {% if featured_photo %}
-          <img
-            src="{{ url_for('public.serve_photo', photo_id=featured_photo.id, variant='thumb') }}"
-            alt="{{ featured_photo.caption or 'Fotografía destacada del álbum' }}"
-            class="is-real-photo"
-          >
-        {% else %}
-          <img
-            src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}"
-            alt=""
-            class="sticker"
-            style="width:82px; height:82px; margin-bottom:0.6rem;"
-          >
-          <p class="font-hand" style="font-size:1.45rem; margin:0 0 0.25rem; color:var(--color-brown-deep);">
-            Espacio reservado para nuestra foto favorita
-          </p>
-          <p class="muted" style="font-size:0.86rem; margin:0;">
-            Cuando publiquen recuerdos con fotografías, aquí aparecerá una instantánea especial del álbum.
-          </p>
-        {% endif %}
+    <div class="hero-collage-stack">
+      <div class="hero-polaroid-back" aria-hidden="true"></div>
+      <div class="hero-polaroid">
+        <span class="washi-tape washi-tape--yellow" aria-hidden="true"></span>
+        <div class="hero-polaroid__window">
+          {% if featured_photo %}
+            <img
+              src="{{ url_for('public.serve_photo', photo_id=featured_photo.id, variant='thumb') }}"
+              alt="{{ featured_photo.caption or 'Fotografía destacada del álbum' }}"
+              class="is-real-photo"
+            >
+          {% else %}
+            <img
+              src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}"
+              alt=""
+              class="sticker"
+              style="width:78px; height:78px; margin-bottom:0.55rem;"
+            >
+            <p class="font-hand" style="font-size:1.42rem; margin:0 0 0.25rem; color:var(--color-brown-deep);">
+              Espacio reservado para nuestra foto favorita
+            </p>
+            <p class="muted" style="font-size:0.84rem; margin:0;">
+              Al subir recuerdos con fotografías, aquí aparecerá una instantánea real del álbum.
+            </p>
+          {% endif %}
+        </div>
+        <span class="hero-polaroid__frame-overlay" aria-hidden="true"></span>
+        <div class="hero-polaroid__caption">
+          {{ site_settings.featured_cover_caption }}
+        </div>
+        <img src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}" alt="" class="sticker welcome-sticker-float" style="z-index:4;" aria-hidden="true">
       </div>
-      <span class="hero-polaroid__frame-overlay" aria-hidden="true"></span>
-      <div class="hero-polaroid__caption">
-        {{ site_settings.featured_cover_caption }}
-      </div>
-      <img src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}" alt="" class="sticker welcome-sticker-float" style="z-index:4;" aria-hidden="true">
     </div>
   </div>
 </section>
 
+{# Notas adhesivas de resumen del cuaderno #}
 <section class="welcome-stats" aria-label="Resumen del álbum">
-  <div class="stat-card paper-surface">
-    <img src="{{ url_for('static', filename='assets/stickers/heart-butter.png') }}" alt="" class="sticker stat-card__sticker" loading="lazy">
+  <div class="stat-card paper-surface paper-surface--butter" style="transform:rotate(-0.6deg);">
+    <img src="{{ url_for('static', filename='assets/stickers/heart-butter.png') }}" alt="" class="sticker stat-card__sticker">
     <div>
       <div class="stat-card__num">{{ published_count }}</div>
       <div class="stat-card__label">Recuerdos guardados</div>
     </div>
   </div>
 
-  <div class="stat-card paper-surface">
-    <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker stat-card__sticker" loading="lazy">
+  <div class="stat-card paper-surface" style="transform:rotate(0.5deg);">
+    <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker stat-card__sticker">
     <div>
       <div class="stat-card__num">{{ photos_count }}</div>
-      <div class="stat-card__label">Fotografías en el álbum</div>
+      <div class="stat-card__label">Fotografías impresas</div>
     </div>
   </div>
 
-  <div class="stat-card paper-surface">
-    <img src="{{ url_for('static', filename='assets/stickers/star-yellow.png') }}" alt="" class="sticker stat-card__sticker" loading="lazy">
+  <div class="stat-card paper-surface paper-surface--pink" style="transform:rotate(-0.4deg);">
+    <img src="{{ url_for('static', filename='assets/stickers/star-yellow.png') }}" alt="" class="sticker stat-card__sticker">
     <div>
       <div class="stat-card__num">3</div>
-      <div class="stat-card__label">Mejores amigos, una historia</div>
+      <div class="stat-card__label">Amigos · una historia</div>
     </div>
   </div>
 </section>
 
-<div class="scrapbook-divider" aria-hidden="true"></div>
+{{ sketch_divider('Abre las páginas del cuaderno') }}
 
 {% if latest_memories %}
   <section aria-labelledby="latestMemoriesHeading">
     <div class="page-header" style="margin-bottom:var(--space-4); align-items:center;">
       <div>
         <h2 id="latestMemoriesHeading" class="ribbon-heading">Últimas páginas del diario</h2>
-        <p class="muted" style="margin:0;">Un pequeño vistazo a lo más reciente que hemos guardado.</p>
+        <p class="muted" style="margin:0;">Un vistazo a los momentos más recientes que hemos pegado en el álbum.</p>
       </div>
-      <a href="{{ url_for('public.feed') }}" class="btn btn-ghost">Ver todos los recuerdos</a>
+      <a href="{{ url_for('public.feed') }}" class="btn btn-ghost" data-flip-dir="1">Pasar al muro completo</a>
     </div>
 
-    <div class="memories-grid">
+    <div class="memories-grid--scrapbook">
       {% set tapes = ['yellow', 'pink', 'sage'] %}
+      {% set positions = ['center', 'left', 'right'] %}
+      {% set frames = ['classic', 'butter', 'pink'] %}
       {% for mem in latest_memories %}
-        {{ memory_card(mem, current_user, tape_variant=tapes[loop.index0 % 3]) }}
+        {{ memory_card(
+          mem,
+          current_user,
+          tape_variant=tapes[loop.index0 % 3],
+          tape_pos=positions[loop.index0 % 3],
+          default_frame=frames[loop.index0 % 3],
+          card_index=loop.index0
+        ) }}
       {% endfor %}
     </div>
   </section>
 {% else %}
   <section class="paper-surface paper-surface--butter fade-in" style="padding:var(--space-6); text-align:center;">
-    <img src="{{ url_for('static', filename='assets/stickers/envelope-love.png') }}" alt="" class="sticker" style="width:92px; height:92px; margin:0 auto var(--space-3);" loading="lazy">
+    <img src="{{ url_for('static', filename='assets/stickers/envelope-love.png') }}" alt="" class="sticker" style="width:92px; height:92px; margin:0 auto var(--space-3);">
     <h2 class="section-title">Las páginas en blanco esperan nuestros primeros recuerdos</h2>
     <p class="muted" style="max-width:560px; margin:0 auto var(--space-4);">
       Este álbum nace limpio y listo para llenarse de fotografías reales, anécdotas, fechas especiales y mensajes entre los tres.

@@ -1,124 +1,176 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/empty_state.html" import empty_state %}
+{% from "components/ornaments.html" import sketch_divider, corner_bracket %}
 
 {% block title %}Galería fotográfica — {{ site_settings.album_title }}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <div class="page-header__lead">
-    <h1 class="page-title" style="display:flex; align-items:center; gap:0.5rem;">
-      Galería fotográfica
-      <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker" style="width:48px; height:48px;">
-    </h1>
-    <p class="subtitle">Todas nuestras fotografías reales en formato mosaico. Pulsa cualquier imagen para verla ampliada.</p>
-  </div>
-  {% if current_user.is_authenticated %}
-    <a href="{{ url_for('memories.create') }}" class="btn btn-primary">
-      {{ icon('upload', 'sm') }} Subir fotografías en un recuerdo
+{% set tapes = ['yellow', 'pink', 'sage'] %}
+{% set split_idx = ((photos|length) // 2) if photos|length >= 2 else 0 %}
+{% set left_photos = photos[:split_idx] %}
+{% set right_photos = photos[split_idx:] %}
+
+{% macro photo_album_tile(photo, idx) %}
+<article class="gallery-tile gallery-tile--album fade-in">
+  <span class="gallery-tile__tape gallery-tile__tape--{{ tapes[idx % 3] }}" aria-hidden="true"></span>
+  <button
+    type="button"
+    class="gallery-tile__btn"
+    data-lightbox-item
+    data-full-src="{{ url_for('public.serve_photo', photo_id=photo.id) }}"
+    data-title="{{ photo.memory.title }}"
+    data-caption="{{ photo.caption or photo.memory.photo_note }}"
+    data-meta="{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}"
+    data-memory-url="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}"
+    aria-label="Ampliar fotografía de {{ photo.memory.title }}"
+  >
+    <img
+      src="{{ url_for('public.serve_photo', photo_id=photo.id, variant='thumb') }}"
+      alt="{{ photo.caption or photo.memory.title }}"
+      class="gallery-tile__img"
+      width="{{ photo.width }}"
+      height="{{ photo.height }}"
+      loading="lazy"
+      decoding="async"
+    >
+  </button>
+  <div class="gallery-tile__meta">
+    <a href="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}" class="gallery-tile__title">
+      {{ photo.memory.title }}
     </a>
-  {% endif %}
-</div>
-
-<form method="get" action="{{ url_for('public.gallery') }}" class="paper-surface filter-panel" aria-label="Filtrar galería">
-  <div class="filter-grid">
-    <div class="form-group" style="margin:0;">
-      <label class="form-label" for="galAuthor">Autor</label>
-      <select id="galAuthor" name="autor" class="form-select">
-        <option value="">Todos</option>
-        {% for author in authors %}
-          <option value="{{ author.id }}" {{ 'selected' if filters.autor == author.id else '' }}>{{ author.display_name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div class="form-group" style="margin:0;">
-      <label class="form-label" for="galCat">Categoría</label>
-      <select id="galCat" name="categoria" class="form-select">
-        <option value="">Todas</option>
-        {% for cat in categories %}
-          <option value="{{ cat.slug }}" {{ 'selected' if filters.categoria == cat.slug else '' }}>{{ cat.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <div class="form-group" style="margin:0;">
-      <label class="form-label" for="galFrom">Desde</label>
-      <input id="galFrom" type="date" name="desde" class="form-control" value="{{ filters.desde }}">
-    </div>
-
-    <div class="form-group" style="margin:0;">
-      <label class="form-label" for="galTo">Hasta</label>
-      <input id="galTo" type="date" name="hasta" class="form-control" value="{{ filters.hasta }}">
-    </div>
-
-    <div style="display:flex; gap:0.5rem;">
-      <button type="submit" class="btn btn-primary" style="flex:1;">Aplicar</button>
-      <a href="{{ url_for('public.gallery') }}" class="btn btn-ghost">Limpiar</a>
-    </div>
+    {% if photo.caption %}
+      <p class="gallery-tile__caption">{{ photo.caption }}</p>
+    {% endif %}
+    <small class="muted">{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}</small>
   </div>
-</form>
+</article>
+{% endmacro %}
 
-{% if photos %}
-  <div class="masonry-grid" data-lightbox-group>
-    {% for photo in photos %}
-      <article class="gallery-tile fade-in">
-        <button
-          type="button"
-          class="gallery-tile__btn"
-          data-lightbox-item
-          data-full-src="{{ url_for('public.serve_photo', photo_id=photo.id) }}"
-          data-title="{{ photo.memory.title }}"
-          data-caption="{{ photo.caption or photo.memory.photo_note }}"
-          data-meta="{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}"
-          data-memory-url="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}"
-          aria-label="Ampliar fotografía de {{ photo.memory.title }}"
-        >
-          <img
-            src="{{ url_for('public.serve_photo', photo_id=photo.id, variant='thumb') }}"
-            alt="{{ photo.caption or photo.memory.title }}"
-            class="gallery-tile__img"
-            width="{{ photo.width }}"
-            height="{{ photo.height }}"
-            loading="lazy"
-            decoding="async"
-          >
-        </button>
-        <div class="gallery-tile__meta">
-          <a href="{{ url_for('public.memory_detail', memory_id=photo.memory.id) }}" class="gallery-tile__title">
-            {{ photo.memory.title }}
-          </a>
-          {% if photo.caption %}
-            <p class="gallery-tile__caption">{{ photo.caption }}</p>
-          {% endif %}
-          <small class="muted">{{ photo.memory.event_date | date_es }} · {{ photo.memory.author.display_name if photo.memory.author else '' }}</small>
+<div class="book-spread-grid" data-lightbox-group>
+  {# PÁGINA IZQUIERDA (Pág. 6): Índice de cámara, filtros y primera mitad de instantáneas #}
+  <section class="book-half book-half--left" data-book-left>
+    {{ corner_bracket('tl') }}
+
+    <div class="page-header" style="margin-bottom:var(--space-3);">
+      <div class="page-header__lead">
+        <h1 class="page-title" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span>Galería fotográfica</span>
+          <img src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
+        </h1>
+        <p class="subtitle">Fotografías impresas y pegadas con cinta washi. Pulsa cualquiera para ampliarla.</p>
+      </div>
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('memories.create') }}" class="btn btn-primary btn-sm">
+          {{ icon('upload', 'sm') }} Subir fotos
+        </a>
+      {% endif %}
+    </div>
+
+    <form method="get" action="{{ url_for('public.gallery') }}" class="paper-surface paper-surface--butter filter-panel" aria-label="Filtrar galería">
+      <div class="filter-grid">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="galAuthor">Autor</label>
+          <select id="galAuthor" name="autor" class="form-select">
+            <option value="">Todos</option>
+            {% for author in authors %}
+              <option value="{{ author.id }}" {{ 'selected' if filters.autor == author.id else '' }}>{{ author.display_name }}</option>
+            {% endfor %}
+          </select>
         </div>
-      </article>
-    {% endfor %}
-  </div>
 
-  {% if pagination.total_pages > 1 %}
-    <nav class="pagination" aria-label="Paginación de la galería">
-      {% if pagination.has_prev %}
-        <a class="btn btn-ghost" href="{{ url_for('public.gallery', page=pagination.page - 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Anterior</a>
-      {% endif %}
-      <span class="badge badge--ivory">Página {{ pagination.page }} de {{ pagination.total_pages }}</span>
-      {% if pagination.has_next %}
-        <a class="btn btn-primary" href="{{ url_for('public.gallery', page=pagination.page + 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Siguiente</a>
-      {% endif %}
-    </nav>
-  {% endif %}
-{% else %}
-  {{ empty_state(
-    'Todavía no hay fotografías en la galería',
-    'A medida que suban fotografías reales en los recuerdos publicados, el mosaico irá cobrando vida automáticamente.',
-    sticker='camera-vintage.png',
-    cta_text='Subir un recuerdo con fotos' if current_user.is_authenticated else 'Explorar recuerdos',
-    cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('public.feed')
-  ) }}
-{% endif %}
-{% endblock %}
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="galCat">Categoría</label>
+          <select id="galCat" name="categoria" class="form-select">
+            <option value="">Todas</option>
+            {% for cat in categories %}
+              <option value="{{ cat.slug }}" {{ 'selected' if filters.categoria == cat.slug else '' }}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
 
-{% block extra_js %}
-<script src="{{ url_for('static', filename='js/gallery.js') }}" defer></script>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="galFrom">Desde</label>
+          <input id="galFrom" type="date" name="desde" class="form-control" value="{{ filters.desde }}">
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label class="form-label" for="galTo">Hasta</label>
+          <input id="galTo" type="date" name="hasta" class="form-control" value="{{ filters.hasta }}">
+        </div>
+
+        <div style="display:flex; gap:0.45rem;">
+          <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Aplicar</button>
+          <a href="{{ url_for('public.gallery') }}" class="btn btn-ghost btn-sm">Limpiar</a>
+        </div>
+      </div>
+    </form>
+
+    {% if left_photos %}
+      <div class="masonry-grid">
+        {% for photo in left_photos %}
+          {{ photo_album_tile(photo, loop.index0) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ sketch_divider('Álbum impreso') }}
+      <div class="paper-surface paper-surface--folded" style="padding:var(--space-4); display:flex; align-items:center; gap:0.85rem;">
+        {% if assets_available.stamp_flower %}
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-flower.png') }}" alt="" class="postage-stamp postage-stamp--sm" aria-hidden="true">
+        {% endif %}
+        <p class="muted" style="margin:0; font-size:0.92rem;">
+          Cada fotografía real que suban en un recuerdo publicado se acomoda aquí con sus proporciones originales.
+        </p>
+      </div>
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>pág. 6 · Galería impresa</span>
+    </div>
+  </section>
+
+  {# PÁGINA DERECHA (Pág. 7): Segunda mitad del mosaico fotográfico + paginación #}
+  <section class="book-half book-half--right" data-book-right>
+    {{ corner_bracket('tr') }}
+
+    {% if right_photos %}
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+        <span class="paper-label" style="font-size:1rem;">{{ pagination.total }} fotografías en el álbum</span>
+        {% if assets_available.stamp_heart %}
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}" alt="" class="postage-stamp postage-stamp--sm" aria-hidden="true">
+        {% endif %}
+      </div>
+
+      <div class="masonry-grid">
+        {% for photo in right_photos %}
+          {{ photo_album_tile(photo, loop.index0 + split_idx) }}
+        {% endfor %}
+      </div>
+
+      {% if pagination.total_pages > 1 %}
+        <nav class="pagination" aria-label="Paginación de la galería">
+          {% if pagination.has_prev %}
+            <a class="btn btn-ghost btn-sm" href="{{ url_for('public.gallery', page=pagination.page - 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Anterior</a>
+          {% endif %}
+          <span class="badge badge--ivory">Hoja {{ pagination.page }} / {{ pagination.total_pages }}</span>
+          {% if pagination.has_next %}
+            <a class="btn btn-primary btn-sm" href="{{ url_for('public.gallery', page=pagination.page + 1, autor=filters.autor or '', categoria=filters.categoria, desde=filters.desde, hasta=filters.hasta) }}">Siguiente</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      {{ empty_state(
+        'Todavía no hay fotografías en la galería',
+        'A medida que suban fotografías reales en los recuerdos publicados, el mosaico irá cobrando vida automáticamente.',
+        sticker='camera-vintage.png',
+        cta_text='Subir un recuerdo con fotos' if current_user.is_authenticated else 'Explorar recuerdos',
+        cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('public.feed')
+      ) }}
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>Mosaico Polaroid · pág. 7</span>
+    </div>
+  </section>
+</div>
 {% endblock %}

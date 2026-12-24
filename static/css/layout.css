@@ -30,26 +30,27 @@ html.has-asset-bg-paper-gingham .site-header {
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--nav-height);
+  padding-left: 64px;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   text-decoration: none;
-  color: var(--color-brown);
+  color: var(--color-brown-deep);
   flex-shrink: 0;
 }
 
 .brand-logo {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
   transition: transform var(--dur-base) var(--ease-soft);
 }
 
 .brand-link:hover .brand-logo {
-  transform: rotate(-5deg) scale(1.04);
+  transform: rotate(-6deg) scale(1.05);
 }
 
 .brand-text {
@@ -59,16 +60,16 @@ html.has-asset-bg-paper-gingham .site-header {
 }
 
 .brand-name {
-  font-family: var(--font-hand);
-  font-size: 1.65rem;
+  font-family: var(--font-script);
+  font-size: 1.72rem;
   font-weight: 700;
   color: var(--color-brown);
 }
 
 .brand-sub {
-  font-size: 0.72rem;
+  font-family: var(--font-hand);
+  font-size: 0.82rem;
   color: var(--color-brown-muted);
-  font-weight: 600;
 }
 
 /* Navegación principal escritorio */
@@ -82,10 +83,11 @@ html.has-asset-bg-paper-gingham .site-header {
   display: inline-flex;
   align-items: center;
   gap: 0.34rem;
-  padding: 0.44rem 0.66rem;
+  padding: 0.42rem 0.68rem;
   border-radius: var(--radius-pill);
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 1.02rem;
+  letter-spacing: 0.015em;
   color: var(--color-brown);
   text-decoration: none;
   transition: background-color var(--dur-fast) ease, transform var(--dur-fast) ease;
@@ -206,10 +208,10 @@ html.has-asset-bg-paper-gingham .site-header {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.15rem;
+  gap: 0.12rem;
   min-height: 48px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 0.82rem;
   color: var(--color-brown-muted);
   text-decoration: none;
   border-radius: 12px;
@@ -260,7 +262,7 @@ html.has-asset-bg-paper-gingham .site-header {
   gap: 0.7rem;
   padding: 0.72rem 0.9rem;
   border-radius: var(--radius-sm);
-  font-weight: 700;
+  font-weight: 400;
   color: var(--color-brown-deep);
   text-decoration: none;
   background: transparent;
@@ -268,8 +270,9 @@ html.has-asset-bg-paper-gingham .site-header {
   width: 100%;
   text-align: left;
   cursor: pointer;
-  font-family: var(--font-sans);
-  font-size: 0.96rem;
+  font-family: var(--font-hand);
+  font-size: 1.08rem;
+  letter-spacing: 0.015em;
 }
 
 .drawer-link:hover,
@@ -301,8 +304,18 @@ html.has-asset-bg-paper-gingham .site-header {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  font-size: 0.9rem;
-  font-weight: 700;
+  font-family: var(--font-hand);
+  font-size: 1.04rem;
+}
+
+@media (max-width: 520px) {
+  .header-inner {
+    padding-left: 58px;
+  }
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 /* Media queries tablet y escritorio */

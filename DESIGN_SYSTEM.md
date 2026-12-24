@@ -20,13 +20,13 @@ Derivados de apoyo: `--color-brown-deep` (`#5B3E26`) para títulos de alto contr
 
 ---
 
-## 2. Tipografías
+## 2. Tipografías (100 % locales SIL OFL, cero Arial genérico)
 
-Definidas en `static/css/tokens.css` y cargadas en `app/templates/base.html` con *fallbacks* locales offline:
+Definidas en `static/css/tokens.css` y servidas localmente desde `static/fonts/fonts.css` (`font-01.woff2` a `font-14.woff2`, con soporte completo `latin` y `latin-ext` para acentos en español y compatibilidad total en Android y modo offline):
 
-- **Manuscrita decorativa (`--font-hand`):** `Caveat`, fallback `'Segoe Print', 'Bradley Hand', cursive`. Reservada para títulos de página, encabezados de tarjeta, fechas Polaroid y pequeñas notas marginales.
-- **Editorial / nostálgica (`--font-serif`):** `Lora`, fallback `Georgia, serif`. Utilizada en subtítulos emocionales, estados vacíos y el bloque *«¿Por qué guardamos este momento?»*.
-- **Cuerpo e interfaz (`--font-sans`):** `Nunito`, fallback `'Quicksand', 'Segoe UI', system-ui, sans-serif`. Garantiza máxima legibilidad en párrafos largos, formularios y teléfonos Android.
+- **Caligráfica principal (`--font-script`):** `Caveat` (500, 700). Reservada para títulos de página, nombre del álbum, encabezados de capítulo, pies de Polaroid y frases decorativas.
+- **Manuscrita clara de interfaz (`--font-hand`):** `Patrick Hand` (400). Utilizada en navegación, botones, etiquetas, fechas, folios de página, etiquetas de formulario y encabezados de tabla.
+- **Editorial cálida (`--font-serif`):** `Lora` (400, 600, 700, italic 400). Utilizada para párrafos de recuerdos, descripciones largas, comentarios, campos de texto y avisos; asegura alta legibilidad sin perder el carácter artesanal del diario.
 
 ---
 
@@ -101,3 +101,21 @@ Todas las variables CSS oficiales ya están declaradas en `static/css/tokens.css
 ```
 
 `app/utils/assets.py` comprueba automáticamente qué archivos existen en `static/assets/` e inyecta clases `has-asset-*` en `<html>`. Mientras un archivo falte, se aplica el fallback artesanal en crema/marfil sin errores 404; en cuanto se deposite el archivo final en su carpeta, se activa automáticamente sin modificar código ni plantillas.
+
+---
+
+## 9. Experiencia de Libro Abierto, Page-Curl 3D Articulado y Sonido (Fase 3)
+
+Implementados en `static/css/book.css`, `static/js/book-navigator.js`, `static/js/music-player.js` y `static/js/sfx.js`:
+
+- **Libro físico de doble página (`.book-spread-grid`):**
+  - **Portada (`body[data-book-view="cover"]`):** Se presenta como cubierta frontal independiente con lomo cosido a la izquierda y canto apilado a la derecha; al entrar al álbum, la cubierta gira en 3D abriendo el libro.
+  - **Páginas interiores (`body[data-book-view="spread"]`, `>= 920px`):** Muestran permanentemente dos páginas enfrentadas (`[data-book-left]` y `[data-book-right]`) unidas por un lomo central cosido con sombreado de pliegue, cinta marcapáginas, cantos apilados en ambos extremos y números de folio individuales. En móviles (`< 920px`), colapsa limpiamente a hoja individual legible sin desbordamiento horizontal.
+- **Motor 3D Page-Curl Multi-Segmento (`1320ms`, 10 franjas articuladas):**
+  - Sustituye la rotación rígida plana por una cadena anidada de 10 segmentos 3D (`transform-style: preserve-3d`) con sombreado C0 continuo sin costuras animados cuadro a cuadro mediante `requestAnimationFrame`.
+  - Cinemática física en tres momentos: despegue anticipado del borde exterior (curvatura cóncava), arco cilíndrico cruzando el lomo central (`~50°` de flexión con brillo especular y sombra dinámica en cada segmento + sombras móviles sobre ambas páginas) y asentamiento desacelerado desde el lomo hacia el canto exterior.
+  - Reverso real sin efecto espejo: durante el giro en doble página, el dorso de la hoja muestra la página entrante opuesta pixel a pixel, evitando páginas vacías o saltos al finalizar.
+- **Sonido orgánico de pasar hoja (`static/js/sfx.js`):**
+  - Sintetizador procedural Web Audio API (sin pitidos electrónicos) basado en ruido rosa/blanco filtrado en 4 capas sincronizadas con los `1.32 s` del giro: roce inicial de yema, desplazamiento de aire, crujido fibroso del papel y asentamiento suave. Cancela sonidos previos ante cambios rápidos y acepta archivos reales opcionales en `static/assets/sfx/`.
+- **Reproductor musical compacto fijo arriba a la izquierda (`#albumPlayer.sound-dock`):**
+  - Anclado con `position: fixed; top: 12px; left: 12px; z-index: 360;` (inmóvil ante el scroll vertical). Contraído muestra un botón circular discreto (`44×44 px`) con disco giratorio y punto de estado; al pulsarlo despliega un panel compacto con reproducir/pausar, progreso, volumen, silenciar, preferencia opcional *«Reanudar música al primer toque»* y los controles independientes del sonido de papel. Se cierra automáticamente al pulsar fuera o presionar `Escape`.

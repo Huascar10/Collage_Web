@@ -1,5 +1,7 @@
-"""Registro dinámico de recursos gráficos (disponibles y pendientes) y pistas de música."""
+"""Registro dinámico de recursos gráficos (disponibles y pendientes), música real y efectos sonoros opcionales."""
+import re
 from pathlib import Path
+from urllib.parse import quote
 from flask import current_app
 
 # Catálogo oficial alineado con ASSET_MANIFEST.md
@@ -38,15 +40,33 @@ PENDING_OR_OPTIONAL_ASSETS = {
     "sticker_leaf_sprig": "stickers/leaf-sprig.png",
 }
 
-EXPECTED_MUSIC_TRACKS = [
-    {"id": "welcome", "filename": "welcome.mp3", "title": "Bienvenida", "mood": "Suave e instrumental"},
-    {"id": "memories-01", "filename": "memories-01.mp3", "title": "Tarde de recuerdos I", "mood": "Nostálgica"},
-    {"id": "memories-02", "filename": "memories-02.mp3", "title": "Tarde de recuerdos II", "mood": "Cálida"},
-]
+ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".ogg", ".wav", ".m4a", ".webm"}
+SFX_SLOTS = ("page-flip", "camera-shutter", "letter-open")
 
 
 def _assets_root() -> Path:
     return Path(current_app.static_folder) / "assets"
+
+
+def get_project_music_dir() -> Path:
+    """Directorio `Music/` en la raíz del proyecto donde el usuario agrega pistas locales."""
+    project_root = Path(current_app.static_folder).resolve().parent
+    for candidate_name in ("Music", "music"):
+        candidate = project_root / candidate_name
+        if candidate.is_dir():
+            return candidate
+    return project_root / "Music"
+
+
+def _humanize_audio_title(filename: str) -> str:
+    """Convierte el nombre real del archivo de audio en un título legible sin inventar nombres ficticios."""
+    stem = Path(filename).stem
+    # Retirar únicamente sufijos numéricos de catálogo al final (ej. -654389)
+    stem = re.sub(r"[-_]\d{4,}$", "", stem).strip()
+    words = [w for w in re.split(r"[-_\s]+", stem) if w]
+    if not words:
+        return Path(filename).stem
+    return " ".join(w.capitalize() for w in words)
 
 
 def asset_exists(relative_path: str) -> bool:
@@ -64,18 +84,71 @@ def get_asset_availability() -> dict[str, bool]:
 
 
 def get_available_music_tracks() -> list[dict]:
-    """Devuelve únicamente pistas reales existentes y no vacías en `static/assets/music/`."""
-    music_dir = _assets_root() / "music"
+    """Descubre únicamente pistas de audio reales (>1 KB) en `Music/` y `static/assets/music/`."""
     available: list[dict] = []
-    for item in EXPECTED_MUSIC_TRACKS:
-        file_path = music_dir / item["filename"]
-        if file_path.is_file() and file_path.stat().st_size > 1024:
-            available.append(
-                {
-                    "id": item["id"],
-                    "title": item["title"],
-                    "mood": item["mood"],
-                    "url": f"/static/assets/music/{item['filename']}",
-                }
-            )
+    seen_names: set[str] = set()
+
+    # 1. Carpeta `Music/` en la raíz del proyecto (ubicación real del audio proporcionado por el usuario)
+    root_music_dir = get_project_music_dir()
+    if root_music_dir.is_dir():
+        for file_path in sorted(root_music_dir.iterdir(), key=lambda p: p.name.lower()):
+            if (
+                file_path.is_file()
+                and file_path.suffix.lower() in ALLOWED_AUDIO_EXTENSIONS
+                and file_path.stat().st_size > 1024
+            ):
+                key = file_path.name.lower()
+                if key in seen_names:
+                    continue
+                seen_names.add(key)
+                available.append(
+                    {
+                        "id": f"root-{len(available) + 1}",
+                        "title": _humanize_audio_title(file_path.name),
+                        "filename": file_path.name,
+                        "source": "Music/",
+                        "size_bytes": file_path.stat().st_size,
+                        "url": f"/media/music/{quote(file_path.name)}",
+                    }
+                )
+
+    # 2. Carpeta `static/assets/music/` para pistas adicionales futuras
+    static_music_dir = _assets_root() / "music"
+    if static_music_dir.is_dir():
+        for file_path in sorted(static_music_dir.iterdir(), key=lambda p: p.name.lower()):
+            if (
+                file_path.is_file()
+                and file_path.suffix.lower() in ALLOWED_AUDIO_EXTENSIONS
+                and file_path.stat().st_size > 1024
+            ):
+                key = file_path.name.lower()
+                if key in seen_names:
+                    continue
+                seen_names.add(key)
+                available.append(
+                    {
+                        "id": f"static-{len(available) + 1}",
+                        "title": _humanize_audio_title(file_path.name),
+                        "filename": file_path.name,
+                        "source": "static/assets/music/",
+                        "size_bytes": file_path.stat().st_size,
+                        "url": f"/static/assets/music/{quote(file_path.name)}",
+                    }
+                )
+
     return available
+
+
+def get_available_sfx() -> dict[str, str]:
+    """Descubre únicamente efectos sonoros reales existentes en `static/assets/sfx/` (sin inventar audio)."""
+    sfx_dir = _assets_root() / "sfx"
+    if not sfx_dir.is_dir():
+        return {}
+    found: dict[str, str] = {}
+    for slot in SFX_SLOTS:
+        for ext in (".mp3", ".ogg", ".wav", ".m4a", ".webm"):
+            candidate = sfx_dir / f"{slot}{ext}"
+            if candidate.is_file() and candidate.stat().st_size > 256:
+                found[slot] = f"/static/assets/sfx/{quote(candidate.name)}"
+                break
+    return found

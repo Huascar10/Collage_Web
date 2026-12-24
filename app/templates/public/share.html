@@ -1,53 +1,74 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
+{% from "components/ornaments.html" import corner_bracket %}
 
 {% block title %}Compartir y QR — {{ site_settings.album_title }}{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <div class="page-header__lead">
-    <h1 class="page-title">Compartir Nuestra Historia</h1>
-    <p class="subtitle">Invita a recorrer el álbum en modo lectura mediante enlace directo o código QR.</p>
-  </div>
-  <a href="{{ url_for('public.welcome') }}" class="btn btn-ghost">Volver a la portada</a>
-</div>
+<div class="book-spread-grid">
+  {# PÁGINA IZQUIERDA (Pág. 12): Código QR del álbum + acciones de enlace #}
+  <section class="book-half book-half--left" data-book-left>
+    {{ corner_bracket('tl') }}
 
-<div class="account-grid">
-  <section class="paper-surface paper-surface--folded" style="padding:var(--space-5); text-align:center; overflow:hidden;">
-    {% if assets_available.flowers_corner %}
-      <img src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}" alt="" class="welcome-flowers-corner" style="width:125px;" aria-hidden="true">
-    {% endif %}
-    <span class="washi-tape washi-tape--sage" aria-hidden="true"></span>
-    <h2 class="section-title">Código QR del álbum</h2>
-    <p class="muted" style="margin-top:0;">Escanea con la cámara de cualquier teléfono para abrir directamente el álbum.</p>
-
-    <div class="qr-card" style="width:240px; height:240px;">
-      {{ qr_svg | safe }}
-    </div>
-
-    <div class="form-group" style="text-align:left; margin-top:var(--space-4);">
-      <label class="form-label" for="publicShareField">URL pública actual</label>
-      <div style="display:flex; gap:0.5rem;">
-        <input id="publicShareField" type="text" class="form-control" readonly value="{{ share_url }}">
-        <button type="button" class="btn btn-primary" data-copy-target="#publicShareField">
-          {{ icon('copy', 'sm') }} Copiar
-        </button>
+    <div class="page-header" style="margin-bottom:var(--space-3);">
+      <div class="page-header__lead">
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+          <h1 class="page-title" style="margin:0;">Compartir y QR</h1>
+          {% if assets_available.stamp_heart %}
+            <img src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}" alt="" class="postage-stamp postage-stamp--sm" aria-hidden="true">
+          {% endif %}
+        </div>
+        <p class="subtitle">Invita a recorrer el álbum en modo lectura mediante enlace directo o código QR.</p>
       </div>
     </div>
 
-    <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
-      <button type="button" class="btn btn-pink" data-native-share data-share-url="{{ share_url }}" data-share-title="{{ site_settings.album_title }}">
-        {{ icon('share', 'sm') }} Compartir con mi teléfono
-      </button>
-      <a href="{{ url_for('api.api_qr_svg', path=target_path) }}" download="nuestra-historia-qr.svg" class="btn btn-ghost">
-        {{ icon('download', 'sm') }} Descargar QR (SVG)
-      </a>
+    <div class="paper-surface paper-surface--folded" style="padding:var(--space-5) var(--space-4) var(--space-4); text-align:center; overflow:hidden; position:relative;">
+      {% if assets_available.flowers_corner %}
+        <img src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}" alt="" class="welcome-flowers-corner" style="width:76px; opacity:0.78;" aria-hidden="true">
+      {% endif %}
+      <span class="washi-tape washi-tape--sage" aria-hidden="true"></span>
+      <h2 class="section-title" style="margin-top:0.35rem;">Código QR del álbum</h2>
+      <p class="muted" style="margin-top:0; font-size:0.9rem;">Escanea con la cámara de cualquier teléfono para abrir directamente el álbum.</p>
+
+      <div class="qr-card" style="width:220px; height:220px;">
+        {{ qr_svg | safe }}
+      </div>
+
+      <div class="form-group" style="text-align:left; margin-top:var(--space-3);">
+        <label class="form-label" for="publicShareField">URL pública actual</label>
+        <div style="display:flex; gap:0.45rem;">
+          <input id="publicShareField" type="text" class="form-control" readonly value="{{ share_url }}">
+          <button type="button" class="btn btn-primary btn-sm" data-copy-target="#publicShareField">
+            {{ icon('copy', 'sm') }} Copiar
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:0.55rem; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-pink btn-sm" data-native-share data-share-url="{{ share_url }}" data-share-title="{{ site_settings.album_title }}">
+          {{ icon('share', 'sm') }} Compartir
+        </button>
+        <a href="{{ url_for('api.api_qr_svg', path=target_path) }}" download="nuestra-historia-qr.svg" class="btn btn-ghost btn-sm" data-no-flip>
+          {{ icon('download', 'sm') }} Descargar QR
+        </a>
+      </div>
+    </div>
+
+    <div class="book-half__folio">
+      <span>pág. 12 · Invitación y QR</span>
     </div>
   </section>
 
-  <section class="paper-surface" style="padding:var(--space-5);">
-    <h2 class="section-title">Vista previa al compartir en WhatsApp</h2>
-    <p class="muted" style="margin-top:0;">
+  {# PÁGINA DERECHA (Pág. 13): Vista previa Open Graph / WhatsApp y aviso de privacidad #}
+  <section class="book-half book-half--right" data-book-right>
+    {{ corner_bracket('tr') }}
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+      <h2 class="section-title" style="margin:0;">Vista previa en WhatsApp</h2>
+      <a href="{{ url_for('public.welcome') }}" class="btn btn-ghost btn-sm" data-flip-dir="-1">Portada</a>
+    </div>
+
+    <p class="muted" style="margin-top:0; font-size:0.92rem;">
       Los metadatos Open Graph utilizan la portada oficial <code>cover-social.webp</code> (1200×630 px).
     </p>
 
@@ -58,16 +79,20 @@
         style="width:100%; aspect-ratio:1200/630; object-fit:cover;"
       >
       <div style="padding:0.85rem 1rem;">
-        <strong style="display:block;">{{ site_settings.album_title }}</strong>
+        <strong class="font-hand" style="font-size:1.38rem; display:block; color:var(--color-brown-deep);">{{ site_settings.album_title }}</strong>
         <small class="muted">{{ site_settings.album_subtitle }}</small>
       </div>
     </div>
 
-    <div class="alert alert--info" style="font-weight:600; font-size:0.88rem;">
+    <div class="alert alert--info" style="font-size:0.88rem;">
       <span>
         Recuerda: el acceso público es de solo lectura y no pide contraseña. Evita publicar datos personales sensibles.
         Al desplegar en Render con dominio propio, configura <code>PUBLIC_BASE_URL</code> para que WhatsApp resuelva siempre la URL definitiva.
       </span>
+    </div>
+
+    <div class="book-half__folio">
+      <span>Vista previa social · pág. 13</span>
     </div>
   </section>
 </div>

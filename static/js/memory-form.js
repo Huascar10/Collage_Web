@@ -7,9 +7,10 @@
     return "op-" + Date.now() + "-" + Math.random().toString(16).slice(2);
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function initMemoryForm() {
     const form = document.getElementById("memoryForm");
-    if (!form) return;
+    if (!form || form.dataset.formBound === "1") return;
+    form.dataset.formBound = "1";
 
     const mode = form.dataset.mode || "create";
     const maxMb = Number(form.dataset.maxPhotoMb || 10);
@@ -201,5 +202,8 @@
         window.location.href = "/recuerdos";
       }, 650);
     });
-  });
+  }
+
+  window.NHInitMemoryForm = initMemoryForm;
+  document.addEventListener("DOMContentLoaded", initMemoryForm);
 })();

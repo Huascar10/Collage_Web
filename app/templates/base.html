@@ -32,21 +32,132 @@
   <link rel="icon" href="{{ url_for('static', filename='pwa/favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='pwa/apple-touch-icon.png') }}">
 
-  {# Tipografías cálidas (manuscrita + serif + legible sans) con fallback local #}
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  {# Tipografías artesanales locales SIL OFL (Caveat + Patrick Hand + Lora · cero dependencia externa) #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
 
-  {# Hojas de estilo modulares del sistema de diseño Scrapbook #}
+  {# Hojas de estilo modulares del sistema de diseño Scrapbook + Motor 3D Libro #}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/layout.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/book.css') }}">
   {% block extra_css %}{% endblock %}
 </head>
-<body data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}">
+<body
+  data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}"
+  data-book-view="{% block book_view %}spread{% endblock %}"
+>
   <a href="#contenido" class="sr-only">Saltar al contenido principal</a>
+
+  {# Reproductor musical compacto fijo arriba a la izquierda + controles independientes de sonido de papel #}
+  <aside
+    id="albumPlayer"
+    class="sound-dock"
+    aria-label="Música del álbum y sonido de papel"
+    data-no-swipe
+  >
+    <button
+      type="button"
+      id="soundDockTrigger"
+      class="sound-dock__trigger"
+      aria-expanded="false"
+      aria-controls="soundDockPopover"
+      aria-label="Abrir controles de música y sonido de páginas"
+      title="Música del álbum y sonido de páginas"
+    >
+      <svg class="sound-dock__disc" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18" fill="#795638" stroke="#5B3E26" stroke-width="1.4"/>
+        <circle cx="20" cy="20" r="14" fill="none" stroke="#FEF4CD" stroke-opacity="0.25" stroke-width="1"/>
+        <circle cx="20" cy="20" r="10.2" fill="none" stroke="#FEF4CD" stroke-opacity="0.2" stroke-width="0.9"/>
+        <circle cx="20" cy="20" r="6.8" fill="#F7E4A1" stroke="#5B3E26" stroke-width="1"/>
+        <circle cx="20" cy="20" r="2.1" fill="#FFFCEF" stroke="#795638" stroke-width="0.9"/>
+        <circle cx="20" cy="15.3" r="0.9" fill="#795638"/>
+      </svg>
+      <span class="sound-dock__pulse" aria-hidden="true"></span>
+    </button>
+
+    <div
+      id="soundDockPopover"
+      class="sound-dock__popover"
+      hidden
+      role="region"
+      aria-label="Panel de música y sonido del álbum"
+    >
+      <div class="sound-dock__head">
+        <div style="min-width:0; flex:1;">
+          <div class="sound-dock__kicker">
+            <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span id="musicStatusLabel">{{ 'En pausa' if music_tracks else 'Sin pista musical' }}</span>
+          </div>
+          <div id="musicTrackLabel" class="sound-dock__title">
+            {{ music_tracks[0].title if music_tracks else 'Banda sonora pendiente' }}
+          </div>
+        </div>
+        <button type="button" id="soundDockClose" class="sound-dock__close" aria-label="Cerrar panel de sonido">
+          {{ icon('close', 'sm') }}
+        </button>
+      </div>
+
+      <div id="musicControlsWrap" {% if not music_tracks %}hidden{% endif %}>
+        <div class="sound-dock__progress-row">
+          <span id="musicCurrentTime">0:00</span>
+          <input type="range" id="musicProgress" class="sound-dock__range" min="0" max="100" step="0.2" value="0" aria-label="Progreso de la pista">
+          <span id="musicDuration">0:00</span>
+        </div>
+
+        <div class="sound-dock__controls">
+          <div class="sound-dock__transport">
+            <button type="button" id="musicPrevBtn" class="sound-dock__btn sound-dock__btn--ghost" aria-label="Pista anterior" hidden>
+              {{ icon('chevron-left', 'sm') }}
+            </button>
+            <button type="button" id="musicToggleBtn" class="sound-dock__btn" aria-label="Reproducir música del álbum" aria-pressed="false">
+              <span data-music-play-icon>{{ icon('play', 'sm') }}</span>
+              <span data-music-pause-icon hidden>{{ icon('pause', 'sm') }}</span>
+            </button>
+            <button type="button" id="musicNextBtn" class="sound-dock__btn sound-dock__btn--ghost" aria-label="Siguiente pista" hidden>
+              {{ icon('chevron-right', 'sm') }}
+            </button>
+          </div>
+
+          <div class="sound-dock__vol-group">
+            <button type="button" id="musicMuteBtn" class="sound-dock__btn sound-dock__btn--ghost" aria-label="Silenciar o activar música" aria-pressed="false">
+              <span data-vol-on>{{ icon('volume', 'sm') }}</span>
+              <span data-vol-off hidden>{{ icon('volume-mute', 'sm') }}</span>
+            </button>
+            <input type="range" id="musicVolume" class="sound-dock__vol" min="0" max="1" step="0.05" value="0.45" aria-label="Volumen de la música">
+          </div>
+        </div>
+
+        <label class="sound-dock__opt">
+          <input type="checkbox" id="musicAutoInteract">
+          <span>Reanudar música al primer toque</span>
+        </label>
+
+        <p id="musicErrorMsg" class="sound-dock__error" hidden role="alert"></p>
+      </div>
+
+      <div class="sound-dock__sfx-section">
+        <div class="sound-dock__sfx-row">
+          <span class="sound-dock__sfx-title">Sonido de pasar hoja</span>
+          <div style="display:inline-flex; gap:0.35rem; align-items:center;">
+            <button type="button" id="sfxToggleBtn" class="sound-dock__pill-btn is-active" aria-pressed="true">
+              <span data-sfx-label>Activado</span>
+            </button>
+            <button type="button" id="sfxTestBtn" class="sound-dock__pill-btn" title="Escuchar el sonido de pasar una hoja">
+              Probar
+            </button>
+          </div>
+        </div>
+        <div class="sound-dock__sfx-row">
+          <label for="sfxVolume" class="muted font-note" style="font-size:0.86rem;">Volumen papel</label>
+          <input type="range" id="sfxVolume" class="sound-dock__vol" min="0" max="1" step="0.05" value="0.58" aria-label="Volumen del sonido de papel">
+        </div>
+      </div>
+    </div>
+
+    <audio id="ambientAudio" preload="metadata"></audio>
+  </aside>
 
   {# Barra de estado offline y sincronización #}
   <div id="connectivityBar" class="connectivity-bar" hidden role="status" aria-live="polite">
@@ -63,7 +174,7 @@
     </div>
   </div>
 
-  {# Cabecera principal #}
+  {# Cabecera persistente (no se recarga al pasar páginas) #}
   <header class="site-header">
     <div class="container header-inner">
       <a href="{{ url_for('public.welcome') }}" class="brand-link">
@@ -185,7 +296,7 @@
     </div>
   </div>
 
-  {# Contenido principal #}
+  {# Escenario 3D del libro físico — aquí ocurren los giros de página sin recargar la música #}
   <main id="contenido" class="site-main">
     <div class="container">
       {# Banner opcional de instalación PWA #}
@@ -203,26 +314,51 @@
         </div>
       </div>
 
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="flash-stack" role="status" aria-live="polite">
-            {% for category, message in messages %}
-              <div class="alert alert--{{ category if category in ('success', 'error', 'info') else 'info' }}">
-                <span>{{ message }}</span>
-                <button type="button" class="alert__close" data-dismiss-alert aria-label="Cerrar aviso">
-                  {{ icon('close', 'sm') }}
-                </button>
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
+      <div id="bookStage" class="book-stage">
+        <div id="bookPageSheet" class="book-page-sheet">
+          <span class="book-ribbon-bookmark" aria-hidden="true"></span>
 
-      {% block content %}{% endblock %}
+          <div id="bookPageContent">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                <div class="flash-stack" role="status" aria-live="polite">
+                  {% for category, message in messages %}
+                    <div class="alert alert--{{ category if category in ('success', 'error', 'info') else 'info' }}">
+                      <span>{{ message }}</span>
+                      <button type="button" class="alert__close" data-dismiss-alert aria-label="Cerrar aviso">
+                        {{ icon('close', 'sm') }}
+                      </button>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+          </div>
+
+          {# Pie de folio físico con botones para pasar de página #}
+          <nav class="book-folio-bar" aria-label="Pasar páginas del álbum">
+            <a id="bookPrevPage" href="{{ url_for('public.welcome') }}" class="book-turn-btn" data-flip-dir="-1" hidden>
+              {{ icon('chevron-left', 'sm') }} <span>Página anterior</span>
+            </a>
+            <span id="bookFolioLabel" class="book-folio-center">
+              Página 1 · {{ site_settings.album_title }}
+            </span>
+            <a id="bookNextPage" href="{{ url_for('public.feed') }}" class="book-turn-btn" data-flip-dir="1">
+              <span>Recuerdos</span> {{ icon('chevron-right', 'sm') }}
+            </a>
+          </nav>
+        </div>
+      </div>
     </div>
   </main>
 
-  {# Pie de página con reproductor ambiental (oculto/discreto si faltan pistas) y espacio reservado para cat-sleeping.png #}
+  {# Indicadores discretos al deslizar horizontalmente en pantallas táctiles #}
+  <div id="swipeHintLeft" class="swipe-hint-pill swipe-hint-pill--left" aria-hidden="true"></div>
+  <div id="swipeHintRight" class="swipe-hint-pill swipe-hint-pill--right" aria-hidden="true"></div>
+
+  {# Pie de página cálido #}
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
@@ -243,26 +379,16 @@
         </div>
       </div>
 
-      {# Reproductor de música ambiental (respeta autoplay y NO falsifica pistas inexistentes) #}
-      <div id="ambientMusicMount" data-has-tracks="{{ 'true' if music_tracks else 'false' }}">
-        {% if music_tracks %}
-          <div class="ambient-player" id="ambientPlayer">
-            <button type="button" class="btn btn-ghost btn-sm" id="musicToggleBtn" aria-label="Reproducir o pausar música ambiental" style="min-height:32px; padding:0.2rem 0.5rem;">
-              <span data-music-play-icon>{{ icon('play', 'sm') }}</span>
-              <span data-music-pause-icon hidden>{{ icon('pause', 'sm') }}</span>
-            </button>
-            <span id="musicTrackLabel" style="font-weight:700;">{{ music_tracks[0].title }}</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="musicMuteBtn" aria-label="Silenciar" style="min-height:32px; padding:0.2rem 0.4rem;">
-              {{ icon('volume', 'sm') }}
-            </button>
-            <input type="range" id="musicVolume" class="ambient-player__vol" min="0" max="1" step="0.05" value="0.45" aria-label="Volumen">
-            <audio id="ambientAudio" preload="none"></audio>
+      <div>
+        {% if not music_tracks %}
+          <div class="ambient-player ambient-player--placeholder" title="Coloca archivos MP3 en Music/ o static/assets/music/">
+            {{ icon('music', 'sm') }}
+            <span>Música del álbum: sin pistas cargadas</span>
           </div>
         {% else %}
-          <div class="ambient-player ambient-player--placeholder" title="Las pistas originales se añadirán en static/assets/music/">
-            {{ icon('music', 'sm') }}
-            <span>Música ambiental: próximamente</span>
-          </div>
+          <small class="muted font-hand" style="font-size:1.15rem;">
+            {{ icon('music', 'sm') }} Desliza o pulsa para pasar las páginas de nuestro álbum
+          </small>
         {% endif %}
       </div>
 
@@ -314,8 +440,12 @@
 
   <script src="{{ url_for('static', filename='js/offline-db.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/sync-manager.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sfx.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/gallery.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/memory-form.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/music-player.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/book-navigator.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/pwa.js') }}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>

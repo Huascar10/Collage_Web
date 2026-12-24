@@ -1,22 +1,24 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/empty_state.html" import empty_state %}
+{% from "components/ornaments.html" import sketch_divider, corner_bracket %}
 
 {% block title %}Sorpréndeme con un recuerdo — {{ site_settings.album_title }}{% endblock %}
 
 {% block content %}
-<div class="surprise-shell">
-  {% if memory %}
-    <div style="display:flex; justify-content:center; align-items:center; gap:0.65rem; margin-bottom:var(--space-4);">
-      <img src="{{ url_for('static', filename='assets/stickers/sparkle-set.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
-      <h1 class="page-title" style="margin:0;">Un recuerdo elegido al azar</h1>
-      <img src="{{ url_for('static', filename='assets/stickers/bow-yellow.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
+<div class="book-spread-grid">
+  {# PÁGINA IZQUIERDA (Pág. 10): Invitación sorpresa + texto y acciones del recuerdo sorteado #}
+  <section class="book-half book-half--left" data-book-left>
+    {{ corner_bracket('tl') }}
+
+    <div style="display:flex; align-items:center; gap:0.55rem; margin-bottom:var(--space-3); flex-wrap:wrap;">
+      <img src="{{ url_for('static', filename='assets/stickers/sparkle-set.png') }}" alt="" class="sticker" style="width:44px; height:44px;">
+      <h1 class="page-title" style="margin:0;">Sorpréndeme</h1>
+      <img src="{{ url_for('static', filename='assets/stickers/bow-yellow.png') }}" alt="" class="sticker" style="width:44px; height:44px;">
     </div>
 
-    <article class="paper-surface paper-surface--lavender surprise-card">
-      <span class="washi-tape washi-tape--yellow" aria-hidden="true"></span>
-
-      <div style="display:flex; justify-content:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:var(--space-3);">
+    {% if memory %}
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; margin-bottom:var(--space-3);">
         <span class="butter-label">{{ memory.event_date | date_es }}</span>
         {% if memory.category %}
           <span class="badge" style="background-color: {{ memory.category.accent_color }};">{{ memory.category.name }}</span>
@@ -26,48 +28,92 @@
         {% endif %}
       </div>
 
-      {% if memory.visible_photos %}
-        <div class="polaroid-frame polaroid-frame--{{ memory.visible_photos[0].frame_style or 'pink' }}" style="max-width:360px; margin:0 auto var(--space-4);">
-          <img
-            src="{{ url_for('public.serve_photo', photo_id=memory.visible_photos[0].id) }}"
-            alt="{{ memory.visible_photos[0].caption or memory.title }}"
-            class="polaroid-frame__img"
-          >
-          <span class="polaroid-frame__overlay" aria-hidden="true"></span>
-        </div>
-      {% endif %}
+      <h2 class="font-hand" style="font-size:2.35rem; line-height:1.08; margin-bottom:var(--space-3); color:var(--color-brown-deep);">
+        {{ memory.title }}
+      </h2>
 
-      <h2 class="font-hand" style="font-size:2.3rem; margin-bottom:var(--space-2);">{{ memory.title }}</h2>
-      <p style="max-width:560px; margin:0 auto var(--space-4);">
-        {{ memory.description[:280] }}{% if memory.description|length > 280 %}…{% endif %}
+      <p style="font-size:1.02rem; margin:0 0 var(--space-4); line-height:1.75;">
+        {{ memory.description[:320] }}{% if memory.description|length > 320 %}…{% endif %}
       </p>
 
       {% if memory.why_keep %}
-        <blockquote class="memory-card__why" style="max-width:520px; margin:0 auto var(--space-4); text-align:left;">
+        <blockquote class="memory-card__why" style="margin:0 0 var(--space-4);">
           “{{ memory.why_keep }}”
         </blockquote>
       {% endif %}
 
-      <div style="display:flex; justify-content:center; gap:0.75rem; flex-wrap:wrap; margin-top:var(--space-4);">
-        <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}" class="btn btn-primary btn-lg">
+      {{ sketch_divider('Abre otra página al azar') }}
+
+      <div style="display:flex; gap:0.65rem; flex-wrap:wrap; margin-top:var(--space-3);">
+        <a href="{{ url_for('public.memory_detail', memory_id=memory.id) }}" class="btn btn-primary">
           Abrir recuerdo completo
         </a>
-        <a href="{{ url_for('public.surprise', prev=memory.id) }}" class="btn btn-pink btn-lg">
+        <a href="{{ url_for('public.surprise', prev=memory.id) }}" class="btn btn-pink" data-flip-dir="1">
           {{ icon('sparkles', 'sm') }} Otro recuerdo al azar
         </a>
-        <a href="{{ url_for('public.feed') }}" class="btn btn-ghost">
+        <a href="{{ url_for('public.feed') }}" class="btn btn-ghost btn-sm" data-flip-dir="-1">
           Volver al muro
         </a>
       </div>
-    </article>
-  {% else %}
-    {{ empty_state(
-      'Todavía no hay recuerdos publicados para sortear',
-      'En cuanto publiquen al menos un recuerdo, este botón abrirá una página inesperada de su historia.',
-      sticker='sparkle-set.png',
-      cta_text='Ir al muro de recuerdos',
-      cta_url=url_for('public.feed')
-    ) }}
-  {% endif %}
+    {% else %}
+      {{ sketch_divider('Un cajón de sorpresas') }}
+      <p class="subtitle" style="margin-bottom:var(--space-4);">
+        Cada vez que pulses este botón, el álbum abrirá al azar una de las páginas publicadas por los tres.
+      </p>
+      <a href="{{ url_for('public.feed') }}" class="btn btn-primary" data-flip-dir="-1">Ir al muro de recuerdos</a>
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>pág. 10 · Recuerdo al azar</span>
+    </div>
+  </section>
+
+  {# PÁGINA DERECHA (Pág. 11): Polaroid revelada o sobre esperando recuerdos #}
+  <section class="book-half book-half--right" data-book-right style="justify-content:center;">
+    {{ corner_bracket('tr') }}
+
+    {% if memory %}
+      <article class="paper-surface paper-surface--lavender surprise-card" style="position:relative; padding:var(--space-5); text-align:center;">
+        <span class="washi-tape washi-tape--yellow" aria-hidden="true"></span>
+        {% if assets_available.stamp_heart %}
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}" alt="" class="postage-stamp postage-stamp--sm" style="position:absolute; top:12px; right:12px;" aria-hidden="true">
+        {% endif %}
+
+        {% if memory.visible_photos %}
+          <div class="polaroid-frame polaroid-frame--{{ memory.visible_photos[0].frame_style or 'pink' }}" style="max-width:340px; margin:0.5rem auto var(--space-3); transform:rotate(-1.5deg);">
+            <img
+              src="{{ url_for('public.serve_photo', photo_id=memory.visible_photos[0].id) }}"
+              alt="{{ memory.visible_photos[0].caption or memory.title }}"
+              class="polaroid-frame__img"
+            >
+            <span class="polaroid-frame__overlay" aria-hidden="true"></span>
+          </div>
+          {% if memory.visible_photos[0].caption %}
+            <p class="font-hand" style="font-size:1.4rem; margin:0; color:var(--color-brown);">{{ memory.visible_photos[0].caption }}</p>
+          {% endif %}
+        {% else %}
+          <img src="{{ url_for('static', filename='assets/stickers/envelope-love.png') }}" alt="" class="sticker" style="width:104px; height:104px; margin:var(--space-4) auto var(--space-3);">
+          <p class="font-hand" style="font-size:1.6rem; margin:0 0 0.35rem; color:var(--color-brown-deep);">
+            Nota guardada por {{ memory.author.display_name if memory.author else 'un amigo' }}
+          </p>
+          <p class="muted" style="margin:0; font-size:0.92rem;">
+            Este recuerdo aún no lleva fotografía, pero guarda palabras que vale la pena releer.
+          </p>
+        {% endif %}
+      </article>
+    {% else %}
+      {{ empty_state(
+        'Todavía no hay recuerdos publicados para sortear',
+        'En cuanto publiquen al menos un recuerdo, este botón abrirá una página inesperada de su historia.',
+        sticker='sparkle-set.png',
+        cta_text='Ir al muro de recuerdos',
+        cta_url=url_for('public.feed')
+      ) }}
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>Instante descubierto · pág. 11</span>
+    </div>
+  </section>
 </div>
 {% endblock %}

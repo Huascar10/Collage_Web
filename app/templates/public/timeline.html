@@ -1,91 +1,169 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
 {% from "components/empty_state.html" import empty_state %}
+{% from "components/ornaments.html" import sketch_divider, corner_bracket %}
 
 {% block title %}Nuestra historia — Línea del tiempo{% endblock %}
 
 {% block content %}
-<div class="page-header">
-  <div class="page-header__lead">
-    <h1 class="page-title" style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-      {% if assets_available.sticker_leaf_sprig %}
-        <img src="{{ url_for('static', filename='assets/stickers/leaf-sprig.png') }}" alt="" class="leaf-sprig-deco" aria-hidden="true">
+{% set split_at = ((entries|length) + 1) // 2 if entries|length >= 2 else 0 %}
+{% set left_entries = entries[:split_at] %}
+{% set right_entries = entries[split_at:] %}
+
+{% macro timeline_entry_card(entry, idx) %}
+<article class="timeline-item fade-in" role="listitem">
+  <span class="timeline-dot" aria-hidden="true"></span>
+  <div class="paper-surface paper-surface--folded timeline-card" style="transform: rotate({{ '-0.55deg' if idx % 2 == 0 else '0.55deg' }});">
+    <span class="washi-tape washi-tape--{{ 'sage' if idx % 2 == 0 else 'pink' }}" aria-hidden="true"></span>
+    <div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; margin-bottom:0.5rem;">
+        <span class="butter-label" style="font-size:1rem;">{{ entry.event_date | date_es }}</span>
+        {% if entry.chapter_label %}
+          <span class="badge badge--sage">{{ entry.chapter_label }}</span>
+        {% endif %}
+        {% if entry.is_demo %}
+          <span class="badge badge--demo">Ejemplo de prueba</span>
+        {% endif %}
+      </div>
+
+      <h2 class="font-hand" style="font-size:1.85rem; margin-bottom:0.4rem;">{{ entry.title }}</h2>
+      {% if entry.summary %}
+        <p style="margin:0 0 var(--space-3);">{{ entry.summary }}</p>
       {% endif %}
-      Nuestra historia
-      <img src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}" alt="" class="sticker" style="width:46px; height:46px;">
-      {% if assets_available.dotted_trail %}
-        <img src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}" alt="" class="dotted-trail-deco" aria-hidden="true">
-      {% endif %}
-    </h1>
-    <p class="subtitle">Un recorrido cronológico desde los primeros momentos hasta los capítulos que seguimos escribiendo.</p>
-  </div>
-  <div class="page-header__actions">
-    <a href="{{ url_for('public.timeline', orden='asc' if order == 'desc' else 'desc', vista=mode) }}" class="btn btn-ghost btn-sm">
-      {{ icon('calendar', 'sm') }}
-      {{ 'Ver más antiguos primero' if order == 'desc' else 'Ver más recientes primero' }}
-    </a>
-    {% if has_explicit_events %}
-      <a href="{{ url_for('public.timeline', orden=order, vista='completo' if mode == 'hitos' else 'hitos') }}" class="btn btn-primary btn-sm">
-        {{ 'Ver solo hitos clave' if mode == 'completo' else 'Incluir todos los recuerdos' }}
-      </a>
-    {% endif %}
-    {% if current_user.is_authenticated and current_user.is_admin %}
-      <a href="{{ url_for('admin.timeline') }}" class="btn btn-sage btn-sm">
-        {{ icon('plus', 'sm') }} Gestionar hitos
-      </a>
-    {% endif %}
-  </div>
-</div>
 
-{% if entries %}
-  <div class="timeline-track" role="list">
-    {% for entry in entries %}
-      <article class="timeline-item fade-in" role="listitem">
-        <span class="timeline-dot" aria-hidden="true"></span>
-        <div class="paper-surface paper-surface--folded timeline-card">
-          <div>
-            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.45rem; margin-bottom:0.55rem;">
-              <span class="butter-label">{{ entry.event_date | date_es }}</span>
-              {% if entry.chapter_label %}
-                <span class="badge badge--sage">{{ entry.chapter_label }}</span>
-              {% endif %}
-              {% if entry.is_demo %}
-                <span class="badge badge--demo">Ejemplo de prueba</span>
-              {% endif %}
-            </div>
-
-            <h2 class="font-hand" style="font-size:1.75rem; margin-bottom:0.45rem;">{{ entry.title }}</h2>
-            {% if entry.summary %}
-              <p style="margin:0 0 var(--space-3);">{{ entry.summary }}</p>
-            {% endif %}
-
-            {% if entry.photo %}
-              <div class="timeline-photo" style="margin-bottom:var(--space-3);">
-                <img
-                  src="{{ url_for('public.serve_photo', photo_id=entry.photo.id, variant='thumb') }}"
-                  alt="{{ entry.photo.caption or entry.title }}"
-                  loading="lazy"
-                >
-              </div>
-            {% endif %}
-
-            {% if entry.memory_id %}
-              <a href="{{ url_for('public.memory_detail', memory_id=entry.memory_id) }}" class="btn btn-primary btn-sm">
-                Leer recuerdo completo {{ icon('chevron-right', 'sm') }}
-              </a>
-            {% endif %}
-          </div>
+      {% if entry.photo %}
+        <div class="timeline-photo" style="margin-bottom:var(--space-3); transform: rotate({{ '0.8deg' if idx % 2 == 0 else '-0.8deg' }});">
+          <img
+            src="{{ url_for('public.serve_photo', photo_id=entry.photo.id, variant='thumb') }}"
+            alt="{{ entry.photo.caption or entry.title }}"
+            loading="lazy"
+          >
         </div>
-      </article>
-    {% endfor %}
+      {% endif %}
+
+      {% if entry.memory_id %}
+        <a href="{{ url_for('public.memory_detail', memory_id=entry.memory_id) }}" class="btn btn-primary btn-sm">
+          Leer recuerdo completo {{ icon('chevron-right', 'sm') }}
+        </a>
+      {% endif %}
+    </div>
   </div>
-{% else %}
-  {{ empty_state(
-    'La línea del tiempo está esperando su primer capítulo',
-    'Cuando añadan hitos o publiquen recuerdos con su fecha, aquí aparecerán ordenados desde el comienzo hasta hoy.',
-    sticker='flower-bouquet.png',
-    cta_text='Crear recuerdo' if current_user.is_authenticated else 'Explorar portada',
-    cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('public.welcome')
-  ) }}
-{% endif %}
+</article>
+{% endmacro %}
+
+<div class="book-spread-grid">
+  {# PÁGINA IZQUIERDA (Pág. 4): Encabezado del diario cronológico + primera mitad de hitos #}
+  <section class="book-half book-half--left" data-book-left>
+    {{ corner_bracket('tl') }}
+
+    <div class="page-header" style="margin-bottom:var(--space-3);">
+      <div class="page-header__lead">
+        <h1 class="page-title" style="display:flex; align-items:center; gap:0.45rem; flex-wrap:wrap;">
+          {% if assets_available.sticker_leaf_sprig %}
+            <img src="{{ url_for('static', filename='assets/stickers/leaf-sprig.png') }}" alt="" class="leaf-sprig-deco" aria-hidden="true">
+          {% endif %}
+          <span>Nuestra historia</span>
+          <img src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}" alt="" class="sticker" style="width:42px; height:42px;">
+        </h1>
+        <p class="subtitle">Un recorrido cronológico desde los primeros momentos hasta los capítulos que seguimos escribiendo.</p>
+      </div>
+    </div>
+
+    <div class="page-header__actions" style="margin-bottom:var(--space-4);">
+      <a href="{{ url_for('public.timeline', orden='asc' if order == 'desc' else 'desc', vista=mode) }}" class="btn btn-ghost btn-sm">
+        {{ icon('calendar', 'sm') }}
+        {{ 'Más antiguos primero' if order == 'desc' else 'Más recientes primero' }}
+      </a>
+      {% if has_explicit_events %}
+        <a href="{{ url_for('public.timeline', orden=order, vista='completo' if mode == 'hitos' else 'hitos') }}" class="btn btn-primary btn-sm">
+          {{ 'Solo hitos clave' if mode == 'completo' else 'Todos los recuerdos' }}
+        </a>
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+        <a href="{{ url_for('admin.timeline') }}" class="btn btn-sage btn-sm">
+          {{ icon('plus', 'sm') }} Gestionar hitos
+        </a>
+      {% endif %}
+    </div>
+
+    {% if left_entries %}
+      <div class="timeline-track" role="list">
+        {% set ns = namespace(last_year=none) %}
+        {% for entry in left_entries %}
+          {% if entry.year != ns.last_year %}
+            {% set ns.last_year = entry.year %}
+            <div class="timeline-year-banner">
+              <span class="ribbon-heading" style="min-width:210px; padding:0.5rem 2.8rem 0.78rem; margin:0;">
+                Capítulo {{ entry.year }}
+              </span>
+            </div>
+          {% endif %}
+          {{ timeline_entry_card(entry, loop.index0) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ sketch_divider('Crónica de nuestra amistad') }}
+      <div class="paper-surface paper-surface--butter" style="padding:var(--space-4); display:flex; align-items:center; gap:0.85rem;">
+        {% if assets_available.stamp_flower %}
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-flower.png') }}" alt="" class="postage-stamp postage-stamp--tilt-left" aria-hidden="true">
+        {% endif %}
+        <div>
+          <p class="font-hand" style="font-size:1.5rem; margin:0 0 0.25rem; color:var(--color-brown-deep);">
+            Cada fecha marca un capítulo
+          </p>
+          <p class="muted" style="margin:0; font-size:0.92rem;">
+            Aquí se enlazan los recuerdos clave y los hitos que nos trajeron hasta hoy.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>pág. 4 · Línea del tiempo</span>
+    </div>
+  </section>
+
+  {# PÁGINA DERECHA (Pág. 5): Continuación de hitos o estado vacío intencional #}
+  <section class="book-half book-half--right" data-book-right>
+    {{ corner_bracket('tr') }}
+
+    {% if right_entries %}
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3); gap:0.5rem;">
+        {% if assets_available.dotted_trail %}
+          <img src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}" alt="" class="dotted-trail-deco" style="width:150px;" aria-hidden="true">
+        {% endif %}
+        {% if assets_available.stamp_flower %}
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-flower.png') }}" alt="" class="postage-stamp postage-stamp--sm" aria-hidden="true">
+        {% endif %}
+      </div>
+
+      <div class="timeline-track" role="list">
+        {% set ns2 = namespace(last_year=none) %}
+        {% for entry in right_entries %}
+          {% if entry.year != ns2.last_year %}
+            {% set ns2.last_year = entry.year %}
+            <div class="timeline-year-banner">
+              <span class="ribbon-heading" style="min-width:210px; padding:0.5rem 2.8rem 0.78rem; margin:0;">
+                Capítulo {{ entry.year }}
+              </span>
+            </div>
+          {% endif %}
+          {{ timeline_entry_card(entry, loop.index0 + split_at) }}
+        {% endfor %}
+      </div>
+    {% else %}
+      {{ empty_state(
+        'La línea del tiempo está esperando su primer capítulo',
+        'Cuando añadan hitos o publiquen recuerdos con su fecha, aquí aparecerán ordenados desde el comienzo hasta hoy.',
+        sticker='flower-bouquet.png',
+        cta_text='Crear recuerdo' if current_user.is_authenticated else 'Explorar portada',
+        cta_url=url_for('memories.create') if current_user.is_authenticated else url_for('public.welcome')
+      ) }}
+    {% endif %}
+
+    <div class="book-half__folio">
+      <span>Capítulos de amistad · pág. 5</span>
+    </div>
+  </section>
+</div>
 {% endblock %}

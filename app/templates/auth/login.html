@@ -1,71 +1,103 @@
 {% extends "base.html" %}
 {% from "components/icons.html" import icon %}
+{% from "components/ornaments.html" import sketch_divider, corner_bracket %}
 
 {% block title %}Iniciar sesión — {{ site_settings.album_title }}{% endblock %}
 
 {% block content %}
-<section class="auth-card paper-surface paper-surface--folded fade-in {{ 'cat-peeking-card' if assets_available.cat_peeking else '' }}">
-  {% if assets_available.cat_peeking %}
-    <img src="{{ url_for('static', filename='assets/decorations/cat-peeking.png') }}" alt="" class="cat-peeking-deco" aria-hidden="true">
-  {% endif %}
-  <span class="washi-tape washi-tape--pink" aria-hidden="true"></span>
+<div class="book-spread-grid">
+  {# PÁGINA IZQUIERDA: Dedicatoria del acceso privado de los 3 amigos #}
+  <section class="book-half book-half--left" data-book-left style="justify-content:center;">
+    {{ corner_bracket('tl') }}
 
-  <div style="text-align:center; margin-bottom:var(--space-4);">
-    <img src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}" alt="" style="width:74px; height:74px; margin:0 auto var(--space-2);">
-    <h1 class="page-title" style="font-size:2.3rem; margin-bottom:0.25rem;">Acceso privado</h1>
-    <p class="muted" style="margin:0; font-size:0.92rem;">
-      Espacio reservado para las tres cuentas del álbum. No existe registro público.
-    </p>
-  </div>
+    <div style="text-align:center; padding:var(--space-4) var(--space-2);">
+      <img src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}" alt="" style="width:90px; height:90px; margin:0 auto var(--space-3);">
+      <h1 class="page-title" style="margin-bottom:0.4rem;">{{ site_settings.album_title }}</h1>
+      <p class="subtitle" style="margin-bottom:var(--space-4);">
+        Este rincón está reservado para las tres cuentas privadas que escriben y cuidan el álbum.
+      </p>
 
-  <form method="post" action="{{ url_for('auth.login') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="next" value="{{ next_url }}">
+      {% if assets_available.stamp_heart %}
+        <div style="display:flex; justify-content:center; margin-bottom:var(--space-3);">
+          <img src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}" alt="" class="postage-stamp" aria-hidden="true">
+        </div>
+      {% endif %}
 
-    <div class="form-group">
-      <label class="form-label" for="loginIdentifier">Usuario o correo</label>
-      <input
-        id="loginIdentifier"
-        name="identifier"
-        type="text"
-        class="form-control"
-        required
-        autocomplete="username"
-        value="{{ identifier }}"
-        placeholder="Tu nombre de usuario"
-      >
+      {{ sketch_divider('¿Vienes de visita?') }}
+
+      <p class="muted" style="font-size:0.9rem; margin:0 0 var(--space-3);">
+        Si llegaste con un enlace o código QR, no necesitas contraseña para recorrer todos los recuerdos publicados.
+      </p>
+      <a href="{{ url_for('public.feed') }}" class="btn btn-ghost btn-sm">Ver versión pública de solo lectura</a>
     </div>
 
-    <div class="form-group">
-      <label class="form-label" for="loginPassword">Contraseña</label>
-      <input
-        id="loginPassword"
-        name="password"
-        type="password"
-        class="form-control"
-        required
-        autocomplete="current-password"
-        placeholder="••••••••"
-      >
+    <div class="book-half__folio">
+      <span>Acceso reservado</span>
     </div>
+  </section>
 
-    <div class="form-group">
-      <label class="checkbox-field">
-        <input type="checkbox" name="remember" checked>
-        Mantener mi sesión abierta en este dispositivo
-      </label>
+  {# PÁGINA DERECHA: Formulario de inicio de sesión con gato asomándose #}
+  <section class="book-half book-half--right" data-book-right style="justify-content:center;">
+    {{ corner_bracket('tr') }}
+
+    <article class="paper-surface paper-surface--folded fade-in {{ 'cat-peeking-card' if assets_available.cat_peeking else '' }}" style="padding:clamp(1.4rem, 3vw, 2.2rem); position:relative;">
+      {% if assets_available.cat_peeking %}
+        <img src="{{ url_for('static', filename='assets/decorations/cat-peeking.png') }}" alt="" class="cat-peeking-deco" aria-hidden="true">
+      {% endif %}
+      <span class="washi-tape washi-tape--pink" aria-hidden="true"></span>
+
+      <h2 class="section-title" style="text-align:center; margin-bottom:0.25rem;">Entrar a mi cuenta</h2>
+      <p class="muted" style="text-align:center; margin:0 0 var(--space-4); font-size:0.88rem;">
+        No existe registro público abierto.
+      </p>
+
+      <form method="post" action="{{ url_for('auth.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+
+        <div class="form-group">
+          <label class="form-label" for="loginIdentifier">Usuario o correo</label>
+          <input
+            id="loginIdentifier"
+            name="identifier"
+            type="text"
+            class="form-control"
+            required
+            autocomplete="username"
+            value="{{ identifier }}"
+            placeholder="Tu nombre de usuario"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="loginPassword">Contraseña</label>
+          <input
+            id="loginPassword"
+            name="password"
+            type="password"
+            class="form-control"
+            required
+            autocomplete="current-password"
+            placeholder="••••••••"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-field">
+            <input type="checkbox" name="remember" checked>
+            Mantener mi sesión abierta en este dispositivo
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
+          {{ icon('lock', 'sm') }} Entrar a mi cuenta
+        </button>
+      </form>
+    </article>
+
+    <div class="book-half__folio">
+      <span>Identificación</span>
     </div>
-
-    <button type="submit" class="btn btn-primary btn-lg" style="width:100%;">
-      {{ icon('lock', 'sm') }} Entrar a mi cuenta
-    </button>
-  </form>
-
-  <div style="margin-top:var(--space-4); padding-top:var(--space-3); border-top:1px dashed var(--color-brown-line); text-align:center;">
-    <p class="muted" style="font-size:0.86rem; margin:0 0 0.6rem;">
-      ¿Vienes de visita con un enlace o código QR? No necesitas contraseña para recorrer el álbum.
-    </p>
-    <a href="{{ url_for('public.feed') }}" class="btn btn-ghost btn-sm">Ver versión pública de solo lectura</a>
-  </div>
-</section>
+  </section>
+</div>
 {% endblock %}

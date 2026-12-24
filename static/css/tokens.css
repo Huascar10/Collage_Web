@@ -27,10 +27,11 @@
   --color-success-bg: #EEF4E7;
   --color-warning-bg: #FCF0CC;
 
-  /* Tipografía */
-  --font-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
-  --font-serif: 'Lora', 'Georgia', serif;
-  --font-sans: 'Nunito', 'Quicksand', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Tipografía artesanal de álbum (100% fuentes locales SIL OFL, cero Arial genérico) */
+  --font-script: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-hand: 'Patrick Hand', 'Caveat', 'Segoe Print', cursive;
+  --font-serif: 'Lora', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-sans: 'Lora', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
 
   /* Escala tipográfica fluida */
   --text-xs: 0.8125rem;

@@ -40,6 +40,7 @@
       currentIndex = index;
       renderSlide();
       modal.hidden = false;
+      if (window.NHSfx) window.NHSfx.play("camera-shutter");
     }
 
     function step(delta) {
