@@ -104,18 +104,19 @@ Todas las variables CSS oficiales ya están declaradas en `static/css/tokens.css
 
 ---
 
-## 9. Experiencia de Libro Abierto, Page-Curl 3D Articulado y Sonido (Fase 3)
+## 9. Experiencia de Libro Físico, Page-Curl Anclado al Lomo, Fondo Artístico y Ambientación (Fase 4)
 
-Implementados en `static/css/book.css`, `static/js/book-navigator.js`, `static/js/music-player.js` y `static/js/sfx.js`:
+Implementados en `static/css/book.css`, `static/js/book-navigator.js`, `static/js/music-player.js`, `static/js/sfx.js` y `app/services/memory_service.py`:
 
-- **Libro físico de doble página (`.book-spread-grid`):**
-  - **Portada (`body[data-book-view="cover"]`):** Se presenta como cubierta frontal independiente con lomo cosido a la izquierda y canto apilado a la derecha; al entrar al álbum, la cubierta gira en 3D abriendo el libro.
-  - **Páginas interiores (`body[data-book-view="spread"]`, `>= 920px`):** Muestran permanentemente dos páginas enfrentadas (`[data-book-left]` y `[data-book-right]`) unidas por un lomo central cosido con sombreado de pliegue, cinta marcapáginas, cantos apilados en ambos extremos y números de folio individuales. En móviles (`< 920px`), colapsa limpiamente a hoja individual legible sin desbordamiento horizontal.
-- **Motor 3D Page-Curl Multi-Segmento (`1320ms`, 10 franjas articuladas):**
-  - Sustituye la rotación rígida plana por una cadena anidada de 10 segmentos 3D (`transform-style: preserve-3d`) con sombreado C0 continuo sin costuras animados cuadro a cuadro mediante `requestAnimationFrame`.
-  - Cinemática física en tres momentos: despegue anticipado del borde exterior (curvatura cóncava), arco cilíndrico cruzando el lomo central (`~50°` de flexión con brillo especular y sombra dinámica en cada segmento + sombras móviles sobre ambas páginas) y asentamiento desacelerado desde el lomo hacia el canto exterior.
-  - Reverso real sin efecto espejo: durante el giro en doble página, el dorso de la hoja muestra la página entrante opuesta pixel a pixel, evitando páginas vacías o saltos al finalizar.
-- **Sonido orgánico de pasar hoja (`static/js/sfx.js`):**
-  - Sintetizador procedural Web Audio API (sin pitidos electrónicos) basado en ruido rosa/blanco filtrado en 4 capas sincronizadas con los `1.32 s` del giro: roce inicial de yema, desplazamiento de aire, crujido fibroso del papel y asentamiento suave. Cancela sonidos previos ante cambios rápidos y acepta archivos reales opcionales en `static/assets/sfx/`.
-- **Reproductor musical compacto fijo arriba a la izquierda (`#albumPlayer.sound-dock`):**
-  - Anclado con `position: fixed; top: 12px; left: 12px; z-index: 360;` (inmóvil ante el scroll vertical). Contraído muestra un botón circular discreto (`44×44 px`) con disco giratorio y punto de estado; al pulsarlo despliega un panel compacto con reproducir/pausar, progreso, volumen, silenciar, preferencia opcional *«Reanudar música al primer toque»* y los controles independientes del sonido de papel. Se cierra automáticamente al pulsar fuera o presionar `Escape`.
+- **Capas visuales jerárquicas:**
+  1. **Fondo artístico Nano Banana (`paper-main.webp` 16:9 en escritorio y `paper-main-mobile.webp` 9:16 en móvil):** papel algodón crema con marco floral en acuarela adaptado a cada proporción sin deformar ni recortar esquinas.
+  2. **Grano fino sutil (`paper-grain.webp`, `opacity: 0.13`).**
+  3. **Fotografías ambientales reales (`#ambientPhotosLayer`, `z-index: 1`, `pointer-events: none`):** hasta 6 miniaturas Polaroid reales (4 en pantallas medianas, 2 en móvil) con desenfoque suave (`blur(1.15px)`), opacidad moderada y rotaciones asimétricas parcialmente ocultas tras el libro; obtenidas exclusivamente de recuerdos `published` y no eliminados.
+  4. **Libro físico abierto (`.site-main`, `z-index: 10`):** cubierta rígida de encuadernación visible, bloques laterales de hojas apiladas (`.book-edge-stack--left/right`), depresión orgánica del lomo central (`.book-spine-valley`, sin línea negra dura) y relieve óptico sutil en reposo sobre ambas páginas.
+  5. **Navegación, controles y reproductor compacto fijo arriba a la izquierda (`z-index: 200–400`).**
+- **Motor 3D Page-Curl Anclado al Lomo (`1360 ms`, 12 franjas no uniformes):**
+  - Anclado exactamente al bloque físico de papel (`#bookPaperBlock`) y bloqueado verticalmente al eje del lomo (`translateZ(0.5px)`, sin `rotateZ`) para eliminar por completo cualquier separación o flotación en la bisagra central.
+  - Franjas más estrechas junto al lomo (`3.5 %`, `4.5 %`, `6 %`) que reproducen el radio de flexión de una hoja cosida al lomo + sombreado $C^0$ continuo armonizado con la sombra del valle central + sombra de contacto continua (`.curl-spine-contact`).
+- **Sonido real de pasar página (`static/assets/sfx/page-flip.mp3`, `1.488 s`):**
+  - Recorte exacto sin pérdida (62 frames MPEG CBR = `1.488 s`) de los primeros ~1.5 segundos de `Music/freesound_community-rustling-paper-46380.mp3`, aislando únicamente el primer roce limpio de papel (archivo original conservado intacto y excluido del reproductor musical).
+  - Reproducido vía Web Audio API `AudioBuffer` una sola vez por giro, sin bucle, con corte estricto `<= 1.50 s`, micro-fade de salida y cancelación inmediata ante cambios rápidos.

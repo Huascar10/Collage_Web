@@ -1,5 +1,5 @@
 /* Service Worker de Nuestra Historia — Caché de shell, recursos estáticos y fotografías */
-const CACHE_VERSION = "nh-v5";
+const CACHE_VERSION = "nh-v7";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
@@ -43,6 +43,7 @@ const PRECACHE_URLS = [
   "/static/js/pwa.js",
   "/static/assets/branding/logo-symbol.png",
   "/static/assets/backgrounds/paper-main.webp",
+  "/static/assets/backgrounds/paper-main-mobile.webp",
   "/static/assets/backgrounds/paper-butter.webp",
   "/static/assets/backgrounds/paper-pink.webp",
   "/static/assets/backgrounds/paper-lavender.webp",
@@ -79,7 +80,8 @@ const PRECACHE_URLS = [
   "/static/assets/stickers/star-yellow.png",
   "/static/assets/stickers/bow-yellow.png",
   "/static/assets/stickers/paper-plane.png",
-  "/static/assets/stickers/sparkle-set.png"
+  "/static/assets/stickers/sparkle-set.png",
+  "/static/assets/sfx/page-flip.mp3"
 ];
 
 self.addEventListener("install", (event) => {

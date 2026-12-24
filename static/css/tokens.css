@@ -79,6 +79,7 @@
      Cuando el archivo aparezca en static/assets/, la variable ya apunta a él.
      ======================================================================== */
   --background-paper: url("/static/assets/backgrounds/paper-main.webp");
+  --background-paper-mobile: url("/static/assets/backgrounds/paper-main-mobile.webp");
   --background-butter: url("/static/assets/backgrounds/paper-butter.webp");
   --background-pink: url("/static/assets/backgrounds/paper-pink.webp");
   --background-lavender: url("/static/assets/backgrounds/paper-lavender.webp");

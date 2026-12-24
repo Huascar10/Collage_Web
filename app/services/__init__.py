@@ -23,6 +23,7 @@ from app.services.memory_service import (
     MemoryServiceError,
     create_memory,
     delete_memory,
+    get_ambient_background_photos,
     get_random_published_memory,
     list_gallery_photos,
     list_memories,

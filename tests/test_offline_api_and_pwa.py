@@ -30,10 +30,10 @@ def test_pwa_endpoints_health_and_music_status(client):
     for track in music["tracks"]:
         assert track["url"].startswith(("/media/music/", "/static/assets/music/"))
 
-    # Efectos de sonido opcionales desactivados mientras no existan archivos reales en static/assets/sfx/
+    # Efecto sonoro real de pasar página presente en static/assets/sfx/page-flip.mp3 (recorte 0–2s)
     sfx = client.get("/api/v1/sfx").get_json()
-    assert sfx["available"] is False
-    assert sfx["effects"] == {}
+    assert sfx["available"] is True
+    assert sfx["effects"].get("page-flip") == "/static/assets/sfx/page-flip.mp3"
 
 
 def test_offline_sync_idempotency_and_conflict_detection(app, client, users):

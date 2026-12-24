@@ -2,14 +2,14 @@
 
 Inventario oficial y actualizado de los **41 recursos gráficos** definidos para la identidad visual **Hand-Drawn Scrapbook** de *Nuestra Historia*.
 
-- **Última actualización:** 2026-12-23 (Fase 3)
+- **Última actualización:** 2026-12-23 (Fase 4)
 - **Directorio raíz de assets:** `static/assets/`
-- **Resumen de estado:** **41 / 41 recursos completados e integrados** (**0 pendientes**)
+- **Resumen de estado:** **42 / 42 recursos gráficos completados e integrados** (**0 pendientes**) + **1 efecto sonoro real recortado (`0–1.488 s`)**
   - 14 originales verificados de Nano Banana (conservados intactos)
-  - 23 artesanales generados localmente mediante código Python (Pillow + NumPy, sin cuotas externas ni negro puro)
-  - 4 ilustraciones orgánicas complejas generadas con Canva y sometidas a recorte alfa y auditoría visual
-- **Peso acumulado total (41 archivos):** 10,600.5 KB (10.35 MB)
-- **Complementos vectoriales y locales (Fase 3):** ornamentos SVG dibujados a mano (`app/templates/components/ornaments.html`), iconos SVG (`app/templates/components/icons.html`) y 14 archivos tipográficos locales `.woff2` SIL OFL en `static/fonts/`.
+  - 9 recursos ilustrados/renovados con Nano Banana en Fase 4 (`paper-main.webp`, `paper-main-mobile.webp`, `paper-butter.webp`, `paper-pink.webp`, `paper-lavender.webp`, `stamp-heart.png`, `stamp-flower.png`, `friendship-ribbon.png`, `washi-tape-pink.png`)
+  - 15 artesanales de papelería/marcos/cintas/trazos (Pillow + NumPy, conservando ventanas Polaroid exactas)
+  - 4 ilustraciones complejas (Canva + recorte alfa QA: `cat-sleeping`, `cat-peeking`, `flowers-corner`, `leaf-sprig`)
+- **Complementos vectoriales, tipográficos y sonoros:** ornamentos SVG dibujados a mano (`app/templates/components/ornaments.html`), iconos SVG (`app/templates/components/icons.html`), 14 archivos tipográficos locales `.woff2` SIL OFL en `static/fonts/` y `static/assets/sfx/page-flip.mp3` (recorte lossless de los primeros `1.488 s` de `Music/freesound_community-rustling-paper-46380.mp3`).
 
 ---
 
@@ -45,10 +45,11 @@ Inventario oficial y actualizado de los **41 recursos gráficos** definidos para
 
 | # | Recurso | Ruta completa | Dimensiones | Formato | Peso | Método | Estado e integración |
 |---|---|---|---|---|---|---|---|
-| 15 | `paper-main.webp` | `static/assets/backgrounds/paper-main.webp` | 1920×1080 px | WebP (RGB) | 8.3 KB (8,466 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`body` vía `--background-paper`) |
-| 16 | `paper-butter.webp` | `static/assets/backgrounds/paper-butter.webp` | 1920×1080 px | WebP (RGB) | 8.6 KB (8,806 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.paper-surface--butter`, `.sound-dock__popover`) |
-| 17 | `paper-pink.webp` | `static/assets/backgrounds/paper-pink.webp` | 1920×1080 px | WebP (RGB) | 7.0 KB (7,190 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.paper-surface--pink`) |
-| 18 | `paper-lavender.webp` | `static/assets/backgrounds/paper-lavender.webp` | 1920×1080 px | WebP (RGB) | 8.6 KB (8,816 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.paper-surface--lavender` en Sorpréndeme) |
+| 15 | `paper-main.webp` | `static/assets/backgrounds/paper-main.webp` | 1920×1080 px | WebP (RGB) | 126.1 KB (129,082 B) | **Nano Banana (Fase 4)** | **Completado · Integrado** (fondo principal escritorio 16:9 con marco floral acuarela) |
+| 15b | `paper-main-mobile.webp` | `static/assets/backgrounds/paper-main-mobile.webp` | 1080×1920 px | WebP (RGB) | 99.3 KB (101,688 B) | **Nano Banana (Fase 4)** | **Completado · Integrado** (fondo principal vertical 9:16 para móvil Android sin recorte) |
+| 16 | `paper-butter.webp` | `static/assets/backgrounds/paper-butter.webp` | 1920×1080 px | WebP (RGB) | 108.2 KB (110,796 B) | **Nano Banana (Fase 4)** | **Completado · Integrado** (`.paper-surface--butter`, `.sound-dock__popover`) |
+| 17 | `paper-pink.webp` | `static/assets/backgrounds/paper-pink.webp` | 1920×1080 px | WebP (RGB) | 113.6 KB (116,348 B) | **Nano Banana (Fase 4)** | **Completado · Integrado** (`.paper-surface--pink`) |
+| 18 | `paper-lavender.webp` | `static/assets/backgrounds/paper-lavender.webp` | 1920×1080 px | WebP (RGB) | 114.6 KB (117,370 B) | **Nano Banana (Fase 4)** | **Completado · Integrado** (`.paper-surface--lavender` en Sorpréndeme) |
 | 19 | `paper-gingham.webp` | `static/assets/backgrounds/paper-gingham.webp` | 1024×1024 px | WebP (RGB) | 8.1 KB (8,314 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.site-header`) |
 
 ---
@@ -80,12 +81,12 @@ Todos los marcos poseen exterior y ventana central **100 % transparentes** (`alp
 | # | Recurso | Ruta completa | Dimensiones | Formato | Peso | Método | Estado e integración |
 |---|---|---|---|---|---|---|---|
 | 26 | `washi-tape-yellow.png` | `static/assets/decorations/washi-tape-yellow.png` | 1024×320 px | PNG (RGBA) | 87.6 KB (89,719 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.washi-tape--yellow`, `.gallery-tile__tape--yellow`) |
-| 27 | `washi-tape-pink.png` | `static/assets/decorations/washi-tape-pink.png` | 1024×320 px | PNG (RGBA) | 98.7 KB (101,044 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.washi-tape--pink`, `.gallery-tile__tape--pink`) |
+| 27 | `washi-tape-pink.png` | `static/assets/decorations/washi-tape-pink.png` | 1024×320 px | PNG (RGBA) | 233.0 KB (238,613 B) | **Nano Banana (Fase 4 + QA alfa)** | **Completado · Integrado** (`.washi-tape--pink`, `.gallery-tile__tape--pink`, Polaroids ambientales) |
 | 28 | `washi-tape-sage.png` | `static/assets/decorations/washi-tape-sage.png` | 1024×320 px | PNG (RGBA) | 106.3 KB (108,868 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.washi-tape--sage`, `.gallery-tile__tape--sage`) |
 | 29 | `label-paper-blank.png` | `static/assets/decorations/label-paper-blank.png` | 1024×380 px | PNG (RGBA) | 202.5 KB (207,408 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.paper-label` en fechas y encabezados) |
 | 30 | `label-butter-blank.png` | `static/assets/decorations/label-butter-blank.png` | 1024×380 px | PNG (RGBA) | 138.9 KB (142,217 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.butter-label` en portada, historia y Sorpréndeme) |
-| 31 | `stamp-heart.png` | `static/assets/decorations/stamp-heart.png` | 1024×1024 px | PNG (RGBA) | 570.4 KB (584,080 B) | Procedural Python (Pillow/NumPy + QA alfa) | **Completado · Integrado** (`welcome.html`, `memory_detail.html`, `favorites.html`, `surprise.html`, `share.html`, `gallery.html`, `login.html`) |
-| 32 | `stamp-flower.png` | `static/assets/decorations/stamp-flower.png` | 1024×1024 px | PNG (RGBA) | 626.0 KB (641,022 B) | Procedural Python (Pillow/NumPy + QA alfa) | **Completado · Integrado** (`feed.html`, `timeline.html`, `gallery.html`, `favorites.html`, `account.html`) |
+| 31 | `stamp-heart.png` | `static/assets/decorations/stamp-heart.png` | 1024×1024 px | PNG (RGBA) | 994.9 KB (1,018,728 B) | **Nano Banana (Fase 4 + QA alfa)** | **Completado · Integrado** (`welcome.html`, `memory_detail.html`, `favorites.html`, `surprise.html`, `share.html`, `gallery.html`, `login.html`) |
+| 32 | `stamp-flower.png` | `static/assets/decorations/stamp-flower.png` | 1024×1024 px | PNG (RGBA) | 911.3 KB (933,133 B) | **Nano Banana (Fase 4 + QA alfa)** | **Completado · Integrado** (`feed.html`, `timeline.html`, `gallery.html`, `favorites.html`, `account.html`) |
 | 33 | `cat-sleeping.png` | `static/assets/decorations/cat-sleeping.png` | 1024×1024 px | PNG (RGBA) | 589.0 KB (603,112 B) | Canva + recorte alfa QA | **Completado · Integrado** (`base.html` pie de página) |
 | 34 | `cat-peeking.png` | `static/assets/decorations/cat-peeking.png` | 1024×1024 px | PNG (RGBA) | 688.2 KB (704,742 B) | Canva + recorte alfa QA | **Completado · Integrado** (`auth/login.html`, `memories/form.html`) |
 | 35 | `flowers-corner.png` | `static/assets/decorations/flowers-corner.png` | 1024×1024 px | PNG (RGBA) | 466.3 KB (477,510 B) | Canva + recorte alfa QA | **Completado · Integrado** (`welcome.html`, `share.html`) |
@@ -93,7 +94,7 @@ Todos los marcos poseen exterior y ventana central **100 % transparentes** (`alp
 | 37 | `arrow-doodle.png` | `static/assets/decorations/arrow-doodle.png` | 512×512 px | PNG (RGBA) | 2.1 KB (2,187 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`welcome.html`) |
 | 38 | `dotted-trail.png` | `static/assets/decorations/dotted-trail.png` | 1024×360 px | PNG (RGBA) | 2.8 KB (2,879 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`welcome.html`, `timeline.html`, `offline.html`) |
 | 39 | `tiny-sparkles.png` | `static/assets/decorations/tiny-sparkles.png` | 512×512 px | PNG (RGBA) | 3.8 KB (3,898 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`welcome.html`, `memory_card.html`) |
-| 40 | `friendship-ribbon.png` | `static/assets/decorations/friendship-ribbon.png` | 1024×300 px | PNG (RGBA) | 45.6 KB (46,696 B) | Procedural Python (Pillow/NumPy) | **Completado · Integrado** (`.ribbon-heading` en portada, historia y favoritos) |
+| 40 | `friendship-ribbon.png` | `static/assets/decorations/friendship-ribbon.png` | 1024×320 px | PNG (RGBA) | 338.1 KB (346,214 B) | **Nano Banana (Fase 4 + QA alfa)** | **Completado · Integrado** (`.ribbon-heading` en portada, historia y favoritos) |
 
 ---
 

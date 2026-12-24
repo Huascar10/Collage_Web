@@ -159,6 +159,23 @@
     <audio id="ambientAudio" preload="metadata"></audio>
   </aside>
 
+  {# Capa ambiental de fotografías reales del álbum (detrás del libro, solo públicas autorizadas, sin capturar clics) #}
+  <div id="ambientPhotosLayer" class="ambient-photos-layer" aria-hidden="true">
+    {% for photo in ambient_photos %}
+      <figure class="ambient-polaroid ambient-polaroid--{{ loop.index }}" data-ambient-photo-id="{{ photo.id }}">
+        <span class="ambient-polaroid__tape" aria-hidden="true"></span>
+        <div class="ambient-polaroid__window">
+          <img
+            src="{{ photo.thumb_url }}"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+      </figure>
+    {% endfor %}
+  </div>
+
   {# Barra de estado offline y sincronización #}
   <div id="connectivityBar" class="connectivity-bar" hidden role="status" aria-live="polite">
     <div class="container connectivity-bar__inner">
@@ -316,39 +333,45 @@
 
       <div id="bookStage" class="book-stage">
         <div id="bookPageSheet" class="book-page-sheet">
-          <span class="book-ribbon-bookmark" aria-hidden="true"></span>
+          <span class="book-edge-stack book-edge-stack--left" aria-hidden="true"></span>
+          <span class="book-edge-stack book-edge-stack--right" aria-hidden="true"></span>
 
-          <div id="bookPageContent">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-              {% if messages %}
-                <div class="flash-stack" role="status" aria-live="polite">
-                  {% for category, message in messages %}
-                    <div class="alert alert--{{ category if category in ('success', 'error', 'info') else 'info' }}">
-                      <span>{{ message }}</span>
-                      <button type="button" class="alert__close" data-dismiss-alert aria-label="Cerrar aviso">
-                        {{ icon('close', 'sm') }}
-                      </button>
-                    </div>
-                  {% endfor %}
-                </div>
-              {% endif %}
-            {% endwith %}
+          <div id="bookPaperBlock" class="book-paper-block">
+            <span class="book-ribbon-bookmark" aria-hidden="true"></span>
+            <span class="book-spine-valley" aria-hidden="true"></span>
 
-            {% block content %}{% endblock %}
+            <div id="bookPageContent">
+              {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                  <div class="flash-stack" role="status" aria-live="polite">
+                    {% for category, message in messages %}
+                      <div class="alert alert--{{ category if category in ('success', 'error', 'info') else 'info' }}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert__close" data-dismiss-alert aria-label="Cerrar aviso">
+                          {{ icon('close', 'sm') }}
+                        </button>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              {% endwith %}
+
+              {% block content %}{% endblock %}
+            </div>
+
+            {# Pie de folio físico con botones para pasar de página #}
+            <nav class="book-folio-bar" aria-label="Pasar páginas del álbum">
+              <a id="bookPrevPage" href="{{ url_for('public.welcome') }}" class="book-turn-btn" data-flip-dir="-1" hidden>
+                {{ icon('chevron-left', 'sm') }} <span>Página anterior</span>
+              </a>
+              <span id="bookFolioLabel" class="book-folio-center">
+                Página 1 · {{ site_settings.album_title }}
+              </span>
+              <a id="bookNextPage" href="{{ url_for('public.feed') }}" class="book-turn-btn" data-flip-dir="1">
+                <span>Recuerdos</span> {{ icon('chevron-right', 'sm') }}
+              </a>
+            </nav>
           </div>
-
-          {# Pie de folio físico con botones para pasar de página #}
-          <nav class="book-folio-bar" aria-label="Pasar páginas del álbum">
-            <a id="bookPrevPage" href="{{ url_for('public.welcome') }}" class="book-turn-btn" data-flip-dir="-1" hidden>
-              {{ icon('chevron-left', 'sm') }} <span>Página anterior</span>
-            </a>
-            <span id="bookFolioLabel" class="book-folio-center">
-              Página 1 · {{ site_settings.album_title }}
-            </span>
-            <a id="bookNextPage" href="{{ url_for('public.feed') }}" class="book-turn-btn" data-flip-dir="1">
-              <span>Recuerdos</span> {{ icon('chevron-right', 'sm') }}
-            </a>
-          </nav>
         </div>
       </div>
     </div>

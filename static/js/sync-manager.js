@@ -279,6 +279,9 @@
     await renderPendingUI();
 
     if (syncedCount > 0) {
+      if (typeof window.NHRefreshAmbientPhotos === "function") {
+        window.NHRefreshAmbientPhotos();
+      }
       if (window.NHToast) {
         window.NHToast(`${syncedCount} recuerdo(s) sincronizado(s) correctamente.`);
       }

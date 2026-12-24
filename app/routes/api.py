@@ -14,6 +14,7 @@ from app.services import (
     SocialServiceError,
     add_comment,
     create_memory,
+    get_ambient_background_photos,
     get_random_published_memory,
     list_gallery_photos,
     list_memories,
@@ -213,6 +214,13 @@ def api_gallery():
             "total": result["total"],
         }
     )
+
+
+@api_bp.route("/ambient-photos")
+def api_ambient_photos():
+    """Devuelve únicamente miniaturas de recuerdos públicos publicados para actualizar la ambientación de fondo."""
+    items = get_ambient_background_photos(limit=6)
+    return jsonify({"items": items, "count": len(items)})
 
 
 @api_bp.route("/music")

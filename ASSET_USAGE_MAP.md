@@ -2,7 +2,7 @@
 
 Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, los ornamentos SVG artesanales, las fuentes locales SIL OFL, los iconos PWA, la banda sonora real y el motor procedural de sonido de papel.
 
-- **Resumen actual (Fase 3):** **41 / 41 recursos gráficos completados e integrados** (**0 pendientes**) · **14 archivos tipográficos locales** (`Caveat`, `Patrick Hand`, `Lora`) · **1 pista musical real** cargada desde `Music/` · **Sonido de papel procedural Web Audio API** activo e independiente.
+- **Resumen actual (Fase 4):** **42 / 42 recursos gráficos completados e integrados** (**0 pendientes**, incluyendo versión móvil 9:16 del fondo artístico y 9 recursos renovados con Nano Banana) · **14 archivos tipográficos locales** (`Caveat`, `Patrick Hand`, `Lora`) · **1 pista musical real** desde `Music/` · **Sonido real de pasar hoja recortado (`0–1.488 s`)** en `static/assets/sfx/page-flip.mp3`.
 
 ---
 
@@ -38,10 +38,11 @@ Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, l
 
 | Recurso | Ruta | Sección / Uso en la web | Estado | Integración |
 |---|---|---|---|---|
-| `paper-main.webp` | `static/assets/backgrounds/paper-main.webp` | Fondo general global (`body`) | **Disponible (Pillow/NumPy)** | `base.css` (`--background-paper`) |
-| `paper-butter.webp` | `static/assets/backgrounds/paper-butter.webp` | Superficies destacadas y popover de sonido | **Disponible (Pillow/NumPy)** | `base.css`, `book.css` (`--background-butter`) |
-| `paper-pink.webp` | `static/assets/backgrounds/paper-pink.webp` | Banner de Favoritos personales y avisos cálidos | **Disponible (Pillow/NumPy)** | `base.css` (`--background-pink`) |
-| `paper-lavender.webp` | `static/assets/backgrounds/paper-lavender.webp` | Tarjeta de «Sorpréndeme» | **Disponible (Pillow/NumPy)** | `base.css` (`--background-lavender`) |
+| `paper-main.webp` | `static/assets/backgrounds/paper-main.webp` | Fondo general escritorio 16:9 con marco floral acuarela (`body`) | **Disponible (Nano Banana Fase 4)** | `base.css` (`--background-paper`) |
+| `paper-main-mobile.webp` | `static/assets/backgrounds/paper-main-mobile.webp` | Fondo general móvil Android 9:16 con marco floral adaptado (`body`) | **Disponible (Nano Banana Fase 4)** | `base.css` (`--background-paper-mobile`) |
+| `paper-butter.webp` | `static/assets/backgrounds/paper-butter.webp` | Superficies destacadas y popover de sonido | **Disponible (Nano Banana Fase 4)** | `base.css`, `book.css` (`--background-butter`) |
+| `paper-pink.webp` | `static/assets/backgrounds/paper-pink.webp` | Banner de Favoritos personales y avisos cálidos | **Disponible (Nano Banana Fase 4)** | `base.css` (`--background-pink`) |
+| `paper-lavender.webp` | `static/assets/backgrounds/paper-lavender.webp` | Tarjeta de «Sorpréndeme» | **Disponible (Nano Banana Fase 4)** | `base.css` (`--background-lavender`) |
 | `paper-gingham.webp` | `static/assets/backgrounds/paper-gingham.webp` | Textura vichy en cabecera superior | **Disponible (Pillow/NumPy)** | `layout.css` (`--background-gingham`) |
 | `torn-paper-edge.png` | `static/assets/textures/torn-paper-edge.png` | Divisores horizontales rasgados (`.scrapbook-divider`) | **Disponible (Pillow/NumPy)** | `base.css` |
 | `paper-grain.webp` | `static/assets/textures/paper-grain.webp` | Grano fino multiplicado global sobre toda la interfaz | **Disponible (Pillow/NumPy)** | `base.css` (`body::after`) |
@@ -57,12 +58,12 @@ Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, l
 | `frame-polaroid-butter.png` | `static/assets/frames/frame-polaroid-butter.png` | Polaroid de portada y recuerdos estilo mantequilla | **Disponible (Pillow/NumPy)** | `pages.css`, `components.css` |
 | `frame-polaroid-pink.png` | `static/assets/frames/frame-polaroid-pink.png` | Collage de portada, Sorpréndeme y recuerdos estilo rosa | **Disponible (Pillow/NumPy)** | `book.css`, `components.css` |
 | `washi-tape-yellow.png` | `static/assets/decorations/washi-tape-yellow.png` | Fijación en Polaroids, portada, galería y Sorpréndeme | **Disponible (Pillow/NumPy)** | `components.css`, `book.css` |
-| `washi-tape-pink.png` | `static/assets/decorations/washi-tape-pink.png` | Fijación en detalle, login, galería y tarjetas del muro | **Disponible (Pillow/NumPy)** | `components.css`, `book.css` |
+| `washi-tape-pink.png` | `static/assets/decorations/washi-tape-pink.png` | Fijación en detalle, login, galería, tarjetas y Polaroids ambientales | **Disponible (Nano Banana Fase 4)** | `components.css`, `book.css` |
 | `washi-tape-sage.png` | `static/assets/decorations/washi-tape-sage.png` | Fijación en QR, línea del tiempo, galería y muro | **Disponible (Pillow/NumPy)** | `components.css`, `book.css` |
 | `label-paper-blank.png` | `static/assets/decorations/label-paper-blank.png` | Etiqueta de fecha rasgada en tarjetas, detalle y contadores | **Disponible (Pillow/NumPy)** | `components.css`, `feed.html`, `memory_detail.html`, `gallery.html` |
 | `label-butter-blank.png` | `static/assets/decorations/label-butter-blank.png` | Etiqueta mantequilla en portada, línea del tiempo y Sorpréndeme | **Disponible (Pillow/NumPy)** | `welcome.html`, `timeline.html`, `surprise.html` |
-| `stamp-heart.png` | `static/assets/decorations/stamp-heart.png` | Sello postal corazón en portada, detalle, favoritos, galería, sorpresa, QR y login | **Disponible (Pillow/NumPy + QA alfa)** | `welcome.html`, `memory_detail.html`, `favorites.html`, `gallery.html`, `surprise.html`, `share.html`, `login.html` |
-| `stamp-flower.png` | `static/assets/decorations/stamp-flower.png` | Sello postal margarita en muro, línea del tiempo, galería, favoritos y cuenta | **Disponible (Pillow/NumPy + QA alfa)** | `feed.html`, `timeline.html`, `gallery.html`, `favorites.html`, `account.html` |
+| `stamp-heart.png` | `static/assets/decorations/stamp-heart.png` | Sello postal corazón en portada, detalle, favoritos, galería, sorpresa, QR y login | **Disponible (Nano Banana Fase 4)** | `welcome.html`, `memory_detail.html`, `favorites.html`, `gallery.html`, `surprise.html`, `share.html`, `login.html` |
+| `stamp-flower.png` | `static/assets/decorations/stamp-flower.png` | Sello postal margarita en muro, línea del tiempo, galería, favoritos y cuenta | **Disponible (Nano Banana Fase 4)** | `feed.html`, `timeline.html`, `gallery.html`, `favorites.html`, `account.html` |
 | `cat-sleeping.png` | `static/assets/decorations/cat-sleeping.png` | Gatito durmiendo en pie de página global | **Disponible (Canva + QA alfa)** | `base.html` |
 | `cat-peeking.png` | `static/assets/decorations/cat-peeking.png` | Gatito asomándose en login y formulario de recuerdos | **Disponible (Canva + QA alfa)** | `auth/login.html`, `memories/form.html` |
 | `flowers-corner.png` | `static/assets/decorations/flowers-corner.png` | Esquina floral superior izquierda en portada y QR | **Disponible (Canva + QA alfa)** | `welcome.html`, `share.html` |
@@ -70,7 +71,7 @@ Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, l
 | `arrow-doodle.png` | `static/assets/decorations/arrow-doodle.png` | Señalización editorial hacia la Polaroid en portada | **Disponible (Pillow/NumPy)** | `welcome.html` |
 | `dotted-trail.png` | `static/assets/decorations/dotted-trail.png` | Conector punteado en portada, línea del tiempo y `/offline` | **Disponible (Pillow/NumPy)** | `welcome.html`, `timeline.html`, `offline.html` |
 | `tiny-sparkles.png` | `static/assets/decorations/tiny-sparkles.png` | Destellos en portada y tarjetas del muro | **Disponible (Pillow/NumPy)** | `welcome.html`, `memory_card.html` |
-| `friendship-ribbon.png` | `static/assets/decorations/friendship-ribbon.png` | Listón artesanal en capítulos de portada, línea del tiempo y favoritos | **Disponible (Pillow/NumPy)** | `welcome.html`, `timeline.html`, `favorites.html` |
+| `friendship-ribbon.png` | `static/assets/decorations/friendship-ribbon.png` | Listón artesanal en capítulos de portada, línea del tiempo y favoritos | **Disponible (Nano Banana Fase 4)** | `welcome.html`, `timeline.html`, `favorites.html` |
 
 ---
 
@@ -83,4 +84,4 @@ Mapa completo de integración de los **41 / 41 recursos gráficos oficiales**, l
 | `fonts.css` + `font-01..14.woff2` | `static/fonts/` | Tipografía global (`Caveat`, `Patrick Hand`, `Lora`) | **Disponible (SIL OFL local)** | 100 % offline y consistente en Android Chrome |
 | Iconos PWA (`icon-192..512`, `favicon.ico`) | `static/pwa/` | Instalación PWA y pestaña del navegador | **Disponible** | Derivados de `logo-symbol.png` |
 | `denis-pavlov-music-adventure-inspiring-uplifting-motivational-travel-music-654389.mp3` | `Music/` | Reproductor musical fijo arriba a la izquierda | **Disponible (audio real)** | Servido en `/media/music/<archivo>` con soporte HTTP Range `206` |
-| Sonido orgánico de pasar hoja | `static/js/sfx.js` | Sincronizado con cada giro 3D de página (`1.32 s`) | **Disponible (Web Audio API)** | Síntesis procedural de 4 fases (ruido rosa/blanco filtrado); admite archivos reales opcionales en `static/assets/sfx/` |
+| `page-flip.mp3` (recortado `0–1.488 s`) | `static/assets/sfx/page-flip.mp3` | Sonido real de pasar página sincronizado con el Page Flip | **Disponible (recorte real de `Music/freesound_community-rustling-paper-46380.mp3`)** | 62 frames CBR 160 kbps / 24 kHz (`29.1 KB`), sin bucle, corte estricto `<= 1.5 s` en `sfx.js`; original intacto en `Music/` |

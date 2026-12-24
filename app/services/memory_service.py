@@ -445,3 +445,58 @@ def list_gallery_photos(
         "has_prev": page > 1,
         "has_next": page < total_pages,
     }
+
+
+
+def get_ambient_background_photos(limit: int = 6) -> list[dict]:
+    """Devuelve hasta `limit` miniaturas de fotografías EXCLUSIVAMENTE públicas y publicadas para la ambientación de fondo.
+
+    Seguridad estricta:
+    - Solo `Memory.status == 'published'` y `is_deleted == False` en recuerdo y fotografía.
+    - Nunca expone borradores, recuerdos privados ni URLs directas nuevas; reutiliza `/media/photos/<id>?variant=thumb`.
+    - Selección determinística (ordenada por fecha y ID) para estabilidad visual al pasar de página.
+    """
+    cap = max(1, min(limit, 8))
+    stmt = (
+        select(MemoryPhoto)
+        .join(MemoryPhoto.memory)
+        .options(selectinload(MemoryPhoto.memory))
+        .where(
+            MemoryPhoto.is_deleted.is_(False),
+            Memory.is_deleted.is_(False),
+            Memory.status == "published",
+        )
+        .order_by(desc(Memory.event_date), desc(MemoryPhoto.id))
+        .limit(cap * 4)
+    )
+    candidates = list(db.session.scalars(stmt).all())
+    if not candidates:
+        return []
+
+    selected: list[MemoryPhoto] = []
+    seen_memory_ids: set[int] = set()
+    leftovers: list[MemoryPhoto] = []
+    for photo in candidates:
+        if photo.memory_id not in seen_memory_ids and len(selected) < cap:
+            selected.append(photo)
+            seen_memory_ids.add(photo.memory_id)
+        else:
+            leftovers.append(photo)
+    for photo in leftovers:
+        if len(selected) >= cap:
+            break
+        selected.append(photo)
+
+    selected.sort(key=lambda p: p.id)
+
+    return [
+        {
+            "id": p.id,
+            "memory_id": p.memory_id,
+            "thumb_url": f"/media/photos/{p.id}?variant=thumb",
+            "frame_style": p.frame_style or "classic",
+            "width": p.width,
+            "height": p.height,
+        }
+        for p in selected
+    ]

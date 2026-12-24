@@ -1,20 +1,26 @@
-/* Motor de sonido realista de pasar página de papel (Web Audio API procedural + soporte para archivos reales)
-   - Sin tonos electrónicos ni pitidos: 100% ruido rosa/blanco filtrado con envolventes orgánicas en 4 fases
-   - Sincronizado con la duración real del giro curvo (1.30s): roce inicial -> levante -> susurro de papel -> asentamiento
-   - Volumen y encendido independientes de la música; cancela sonidos previos para evitar superposiciones
+/* Motor de sonido real de pasar página (Fase 4)
+   - Utiliza EXCLUSIVAMENTE el archivo real recortado a 0–1.49s en static/assets/sfx/page-flip.mp3
+     (proveniente de Music/freesound_community-rustling-paper-46380.mp3, sin modificar el original).
+   - Eliminado por completo el sintetizador procedural anterior.
+   - Una sola reproducción por giro (sin bucle), corte estricto <= 1.50s con micro-fade de salida natural,
+     cancelación inmediata ante cambios rápidos (cero superposición), control y volumen independientes.
 */
 (function () {
   if (window.__NHSfxInit) return;
   window.__NHSfxInit = true;
 
-  const ENABLED_KEY = "nh_sfx_enabled_v3";
-  const VOLUME_KEY = "nh_sfx_volume_v3";
+  const ENABLED_KEY = "nh_sfx_enabled_v4";
+  const VOLUME_KEY = "nh_sfx_volume_v4";
+  const MAX_DURATION_SEC = 1.5; // Límite estricto de 0 a 1.5 segundos (solo el primer roce de hoja)
+  const FADE_OUT_SEC = 0.08;
 
   let audioCtx = null;
-  let noiseBuffer = null;
-  let activeStopFn = null;
   let externalFiles = {};
-  let externalPool = {};
+  let rawBytesCache = {};
+  let decodedBuffers = {};
+  let htmlAudioPool = {};
+  let activeStopFn = null;
+  let playCount = 0;
 
   function loadBool(key, fallback) {
     try {
@@ -27,7 +33,9 @@
 
   function loadNum(key, fallback) {
     try {
-      const v = Number(localStorage.getItem(key));
+      const raw = localStorage.getItem(key);
+      if (raw === null || raw === "") return fallback;
+      const v = Number(raw);
       return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : fallback;
     } catch {
       return fallback;
@@ -46,28 +54,6 @@
     if (audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
     }
-    if (!noiseBuffer && audioCtx) {
-      // Construir buffer de ruido rosa orgánico (filtro Paul Kellet) de 1.8 segundos
-      const sr = audioCtx.sampleRate;
-      const len = Math.floor(sr * 1.8);
-      const buf = audioCtx.createBuffer(1, len, sr);
-      const out = buf.getChannelData(0);
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + white * 0.0555179;
-        b1 = 0.99332 * b1 + white * 0.0750759;
-        b2 = 0.96900 * b2 + white * 0.1538520;
-        b3 = 0.86650 * b3 + white * 0.3104856;
-        b4 = 0.55000 * b4 + white * 0.5329522;
-        b5 = -0.7616 * b5 - white * 0.0168980;
-        const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-        b6 = white * 0.115926;
-        // Mezclar 72% rosa + 28% grano fino para textura fibrosa de papel algodón
-        out[i] = Math.max(-1, Math.min(1, pink * 0.72 + white * 0.18));
-      }
-      noiseBuffer = buf;
-    }
     return audioCtx;
   }
 
@@ -80,168 +66,140 @@
     }
   }
 
-  function playProceduralPageFlip(durationSec = 1.32) {
-    const ctx = ensureContext();
-    if (!ctx || !noiseBuffer || volume <= 0.001) return false;
-    stopActiveSound();
-
-    const now = ctx.currentTime + 0.005;
-    const dur = Math.max(0.7, Math.min(1.8, durationSec));
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(volume * 0.85, now);
-    master.connect(ctx.destination);
-
-    const sources = [];
-
-    function spawnNoise(offset) {
-      const src = ctx.createBufferSource();
-      src.buffer = noiseBuffer;
-      src.loop = true;
-      sources.push(src);
-      src.start(now, offset % 0.45);
-      src.stop(now + dur + 0.08);
-      return src;
+  async function preloadBytes(name, url) {
+    if (!url || rawBytesCache[name]) return rawBytesCache[name] || null;
+    try {
+      const resp = await fetch(url, { credentials: "same-origin" });
+      if (!resp.ok) return null;
+      const buf = await resp.arrayBuffer();
+      rawBytesCache[name] = buf;
+      return buf;
+    } catch {
+      return null;
     }
-
-    // FASE 1: Roce inicial de yema y esquina levantándose (0.00 -> 0.16 * dur)
-    const srcLift = spawnNoise(0.02);
-    const liftFilter = ctx.createBiquadFilter();
-    liftFilter.type = "bandpass";
-    liftFilter.Q.setValueAtTime(1.55, now);
-    liftFilter.frequency.setValueAtTime(2200, now);
-    liftFilter.frequency.exponentialRampToValueAtTime(3600, now + dur * 0.14);
-
-    const liftGain = ctx.createGain();
-    liftGain.gain.setValueAtTime(0.0001, now);
-    liftGain.gain.exponentialRampToValueAtTime(0.18, now + 0.035);
-    liftGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.18);
-
-    srcLift.connect(liftFilter);
-    liftFilter.connect(liftGain);
-    liftGain.connect(master);
-
-    // FASE 2: Movimiento de aire y curvatura del papel atravesando el centro (0.08 -> 0.84 * dur)
-    const srcWhoosh = spawnNoise(0.19);
-    const whooshFilter = ctx.createBiquadFilter();
-    whooshFilter.type = "bandpass";
-    whooshFilter.Q.setValueAtTime(0.8, now);
-    whooshFilter.frequency.setValueAtTime(390, now + dur * 0.06);
-    whooshFilter.frequency.exponentialRampToValueAtTime(940, now + dur * 0.48);
-    whooshFilter.frequency.exponentialRampToValueAtTime(440, now + dur * 0.86);
-
-    const whooshGain = ctx.createGain();
-    whooshGain.gain.setValueAtTime(0.0001, now);
-    whooshGain.gain.linearRampToValueAtTime(0.06, now + dur * 0.14);
-    whooshGain.gain.exponentialRampToValueAtTime(0.28, now + dur * 0.46);
-    whooshGain.gain.exponentialRampToValueAtTime(0.09, now + dur * 0.76);
-    whooshGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.90);
-
-    srcWhoosh.connect(whooshFilter);
-    whooshFilter.connect(whooshGain);
-    whooshGain.connect(master);
-
-    // FASE 3: Susurro y crujido ligero de fibra de papel artesanal (0.14 -> 0.82 * dur)
-    const srcCrinkle = spawnNoise(0.31);
-    const crinkleHp = ctx.createBiquadFilter();
-    crinkleHp.type = "bandpass";
-    crinkleHp.Q.setValueAtTime(1.2, now);
-    crinkleHp.frequency.setValueAtTime(3100, now);
-    crinkleHp.frequency.linearRampToValueAtTime(4300, now + dur * 0.5);
-    crinkleHp.frequency.linearRampToValueAtTime(2400, now + dur * 0.86);
-
-    const crinkleGain = ctx.createGain();
-    crinkleGain.gain.setValueAtTime(0.0001, now);
-    // Micro-variaciones orgánicas simulando flexión de papel grueso
-    const steps = [
-      [0.14, 0.04],
-      [0.26, 0.095],
-      [0.38, 0.055],
-      [0.50, 0.11],
-      [0.64, 0.065],
-      [0.78, 0.035],
-      [0.88, 0.0001]
-    ];
-    for (const [frac, amp] of steps) {
-      crinkleGain.gain.linearRampToValueAtTime(amp, now + dur * frac);
-    }
-
-    srcCrinkle.connect(crinkleHp);
-    crinkleHp.connect(crinkleGain);
-    crinkleGain.connect(master);
-
-    // FASE 4: Asentamiento suave de la hoja sobre la página opuesta (0.74 -> 0.98 * dur)
-    const srcSettle = spawnNoise(0.11);
-    const settleLp = ctx.createBiquadFilter();
-    settleLp.type = "lowpass";
-    settleLp.frequency.setValueAtTime(480, now + dur * 0.72);
-    settleLp.frequency.exponentialRampToValueAtTime(170, now + dur * 0.98);
-
-    const settleGain = ctx.createGain();
-    settleGain.gain.setValueAtTime(0.0001, now + dur * 0.70);
-    settleGain.gain.exponentialRampToValueAtTime(0.20, now + dur * 0.83);
-    settleGain.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.99);
-
-    srcSettle.connect(settleLp);
-    settleLp.connect(settleGain);
-    settleGain.connect(master);
-
-    activeStopFn = () => {
-      try {
-        master.gain.cancelScheduledValues(ctx.currentTime);
-        master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
-        window.setTimeout(() => {
-          sources.forEach((s) => {
-            try { s.stop(); } catch {}
-          });
-          try { master.disconnect(); } catch {}
-        }, 60);
-      } catch {}
-    };
-
-    return true;
   }
 
-  function playExternalFile(name) {
-    const url = externalFiles[name];
-    if (!url || volume <= 0.001) return false;
-    stopActiveSound();
+  async function getDecodedBuffer(name, url) {
+    if (decodedBuffers[name]) return decodedBuffers[name];
+    const ctx = ensureContext();
+    if (!ctx) return null;
+    const raw = rawBytesCache[name] || (await preloadBytes(name, url));
+    if (!raw) return null;
     try {
-      if (!externalPool[name]) {
-        externalPool[name] = new Audio(url);
+      // slice(0) porque decodeAudioData desasocia el ArrayBuffer original
+      const decoded = await ctx.decodeAudioData(raw.slice(0));
+      decodedBuffers[name] = decoded;
+      return decoded;
+    } catch {
+      return null;
+    }
+  }
+
+  function playHtmlAudioFallback(name, url) {
+    try {
+      if (!htmlAudioPool[name]) {
+        const clip = new Audio(url);
+        clip.loop = false;
+        clip.preload = "auto";
+        htmlAudioPool[name] = clip;
       }
-      const clip = externalPool[name];
-      clip.volume = volume;
+      const clip = htmlAudioPool[name];
+      clip.loop = false;
+      clip.volume = Math.min(1, Math.max(0, volume));
       clip.currentTime = 0;
-      clip.play().catch(() => {});
+
+      const cutoffTimer = window.setTimeout(() => {
+        try {
+          clip.pause();
+          clip.currentTime = 0;
+        } catch {}
+      }, Math.round(MAX_DURATION_SEC * 1000));
+
+      clip.play().catch(() => {
+        window.clearTimeout(cutoffTimer);
+      });
+
       activeStopFn = () => {
+        window.clearTimeout(cutoffTimer);
         try {
           clip.pause();
           clip.currentTime = 0;
         } catch {}
       };
+      playCount += 1;
       return true;
     } catch {
       return false;
     }
   }
 
+  function playRealClip(name) {
+    const url = externalFiles[name];
+    if (!url || !enabled || volume <= 0.001) return false;
+
+    stopActiveSound();
+
+    const ctx = ensureContext();
+    const cachedBuf = decodedBuffers[name];
+
+    if (ctx && cachedBuf) {
+      const now = ctx.currentTime + 0.002;
+      const playDur = Math.min(MAX_DURATION_SEC, cachedBuf.duration);
+      const src = ctx.createBufferSource();
+      src.buffer = cachedBuf;
+      src.loop = false;
+
+      const gain = ctx.createGain();
+      const targetVol = Math.min(1, Math.max(0.0001, volume));
+      gain.gain.setValueAtTime(targetVol, now);
+      if (playDur > FADE_OUT_SEC + 0.05) {
+        gain.gain.setValueAtTime(targetVol, now + playDur - FADE_OUT_SEC);
+        gain.gain.linearRampToValueAtTime(0.0001, now + playDur);
+      }
+
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now, 0, playDur);
+
+      activeStopFn = () => {
+        try {
+          gain.gain.cancelScheduledValues(ctx.currentTime);
+          gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.015);
+          window.setTimeout(() => {
+            try { src.stop(); } catch {}
+            try { gain.disconnect(); } catch {}
+          }, 45);
+        } catch {}
+      };
+      playCount += 1;
+      return true;
+    }
+
+    // Si aún no se había decodificado, decodificar en segundo plano para la siguiente vez y reproducir ya con límite estricto <= 2.0s
+    if (ctx && !cachedBuf) {
+      getDecodedBuffer(name, url).catch(() => {});
+    }
+    return playHtmlAudioFallback(name, url);
+  }
+
   function syncControlsUI() {
     const toggle = document.getElementById("sfxToggleBtn");
     const volSlider = document.getElementById("sfxVolume");
+    const hasFlip = Boolean(externalFiles["page-flip"]);
     if (toggle) {
-      toggle.setAttribute("aria-pressed", enabled ? "true" : "false");
-      toggle.classList.toggle("is-active", enabled);
+      toggle.disabled = !hasFlip;
+      toggle.setAttribute("aria-pressed", enabled && hasFlip ? "true" : "false");
+      toggle.classList.toggle("is-active", enabled && hasFlip);
       const label = toggle.querySelector("[data-sfx-label]");
-      if (label) label.textContent = enabled ? "Activado" : "Silenciado";
+      if (label) label.textContent = !hasFlip ? "No disponible" : enabled ? "Activado" : "Silenciado";
     }
     if (volSlider) {
       volSlider.value = String(volume);
-      volSlider.disabled = !enabled;
+      volSlider.disabled = !enabled || !hasFlip;
     }
   }
 
   async function initSfx() {
-    // Comprobar si existen archivos reales opcionales en static/assets/sfx/
     try {
       const resp = await fetch("/api/v1/sfx", { credentials: "same-origin" });
       if (resp.ok) {
@@ -251,6 +209,20 @@
         }
       }
     } catch {}
+
+    // Precargar bytes del archivo recortado de 2s para arranque instantáneo al pasar hoja
+    if (externalFiles["page-flip"]) {
+      preloadBytes("page-flip", externalFiles["page-flip"]).then(() => {
+        // Decodificar en el primer gesto válido del usuario para respetar políticas de AudioContext
+        const warmDecode = () => {
+          document.removeEventListener("pointerdown", warmDecode, true);
+          document.removeEventListener("keydown", warmDecode, true);
+          getDecodedBuffer("page-flip", externalFiles["page-flip"]).catch(() => {});
+        };
+        document.addEventListener("pointerdown", warmDecode, true);
+        document.addEventListener("keydown", warmDecode, true);
+      });
+    }
 
     syncControlsUI();
 
@@ -281,7 +253,7 @@
           try { localStorage.setItem(ENABLED_KEY, "1"); } catch {}
           syncControlsUI();
         }
-        window.NHSfx.play("page-flip", 1.25);
+        playRealClip("page-flip");
       });
     }
   }
@@ -301,15 +273,13 @@
       syncControlsUI();
     },
     stop: stopActiveSound,
-    play(name, durationSec = 1.32) {
+    sourceUrl: (name = "page-flip") => externalFiles[name] || null,
+    maxDurationSec: () => MAX_DURATION_SEC,
+    decodedDurationSec: (name = "page-flip") => (decodedBuffers[name] ? decodedBuffers[name].duration : null),
+    playCount: () => playCount,
+    play(name) {
       if (!enabled) return false;
-      if (externalFiles[name]) {
-        return playExternalFile(name);
-      }
-      if (name === "page-flip") {
-        return playProceduralPageFlip(durationSec);
-      }
-      return false;
+      return playRealClip(name);
     }
   };
 

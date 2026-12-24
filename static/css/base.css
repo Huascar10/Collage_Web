@@ -41,11 +41,22 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
-/* Activación automática de texturas oficiales en cuanto existan en static/assets/ */
+/* Activación automática del fondo artístico ilustrado (escritorio 16:9 + móvil 9:16 sin deformar el marco) */
 html.has-asset-bg-paper-main body {
   background-image: var(--background-paper);
   background-size: cover;
-  background-position: center top;
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+@media (max-width: 760px) and (orientation: portrait), (max-width: 580px) {
+  html.has-asset-bg-paper-main-mobile body {
+    background-image: var(--background-paper-mobile);
+    background-size: cover;
+    background-position: center top;
+    background-attachment: fixed;
+  }
 }
 
 html.has-asset-tex-paper-grain body::after {
@@ -56,8 +67,8 @@ html.has-asset-tex-paper-grain body::after {
   background-image: var(--texture-paper-grain);
   background-size: 512px auto;
   mix-blend-mode: multiply;
-  opacity: 0.22;
-  z-index: 900;
+  opacity: 0.13;
+  z-index: 2;
 }
 
 img {

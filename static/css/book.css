@@ -1,55 +1,192 @@
 /* ==========================================================================
-   NUESTRA HISTORIA — FASE 3:
-   1. LIBRO FÍSICO DE DOBLE PÁGINA ENFRENTADA (IZQUIERDA + LOMO + DERECHA)
-   2. MOTOR 3D PAGE-CURL MULTI-SEGMENTO ARTICULADO (CURVATURA ORGÁNICA REAL)
-   3. REPRODUCTOR MUSICAL COMPACTO FIJO ARRIBA A LA IZQUIERDA + SONIDO DE PAPEL
+   NUESTRA HISTORIA — FASE 4:
+   1. FOTOGRAFÍAS AMBIENTALES POLAROID ALREDEDOR DEL LIBRO (CAPA 3 SEGURA)
+   2. LIBRO FÍSICO CON TAPA DURA, GROSOR DE HOJAS, LOMO EN VALLE Y RELIEVE EN REPOSO
+   3. MOTOR 3D PAGE-CURL DE 12 FRANJAS NO UNIFORMES ANCLADO AL LOMO (CERO DESPRENDIMIENTO)
+   4. REPRODUCTOR MUSICAL COMPACTO FIJO ARRIBA A LA IZQUIERDA + SONIDO REAL RECORTADO 0-2s
    ========================================================================== */
 
-/* Escenario 3D del libro físico sobre mesa cálida */
+/* ==========================================================================
+   CAPA 3: FOTOGRAFÍAS AMBIENTALES REALES DEL ÁLBUM (DETRÁS DEL LIBRO)
+   - Nunca capturan clics (pointer-events: none)
+   - Miniaturas optimizadas con desenfoque suave, opacidad moderada y rotación natural
+   - Solo fotografías públicas publicadas (controlado server-side)
+   ========================================================================== */
+.ambient-photos-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.ambient-polaroid {
+  position: absolute;
+  margin: 0;
+  width: clamp(142px, 12.2vw, 192px);
+  padding: 9px 9px 28px;
+  background-color: rgba(255, 252, 239, 0.94);
+  border: 1px solid rgba(121, 86, 56, 0.24);
+  border-radius: 5px;
+  box-shadow:
+    0 12px 28px rgba(91, 62, 38, 0.16),
+    0 3px 8px rgba(91, 62, 38, 0.10);
+  opacity: 0.56;
+  filter: blur(1.15px) saturate(0.88) sepia(0.06);
+  transform-origin: center center;
+  will-change: auto;
+}
+
+.ambient-polaroid__tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 68px;
+  height: 20px;
+  transform: translateX(-50%) rotate(-3deg);
+  background-color: rgba(247, 228, 161, 0.72);
+  border-radius: 2px;
+  opacity: 0.78;
+}
+
+html.has-asset-washi-yellow .ambient-polaroid:nth-child(3n+1) .ambient-polaroid__tape {
+  background-color: transparent;
+  background-image: var(--deco-washi-yellow);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+html.has-asset-washi-pink .ambient-polaroid:nth-child(3n+2) .ambient-polaroid__tape {
+  background-color: transparent;
+  background-image: var(--deco-washi-pink);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  transform: translateX(-50%) rotate(4deg);
+}
+
+html.has-asset-washi-sage .ambient-polaroid:nth-child(3n) .ambient-polaroid__tape {
+  background-color: transparent;
+  background-image: var(--deco-washi-sage);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.ambient-polaroid__window {
+  width: 100%;
+  aspect-ratio: 4 / 3.4;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--color-cream-soft);
+}
+
+.ambient-polaroid__window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Distribución asimétrica alrededor del libro (parcialmente ocultas tras sus bordes) */
+.ambient-polaroid--1 { top: 108px;  left: -18px;  transform: rotate(-11deg); }
+.ambient-polaroid--2 { top: 118px;  right: -20px; transform: rotate(9.5deg); }
+.ambient-polaroid--3 { top: 43%;    left: -34px;  transform: rotate(7deg); }
+.ambient-polaroid--4 { top: 47%;    right: -30px; transform: rotate(-8.5deg); }
+.ambient-polaroid--5 { bottom: 68px; left: 10px;  transform: rotate(-6.5deg); }
+.ambient-polaroid--6 { bottom: 62px; right: 12px; transform: rotate(11.5deg); }
+
+@media (max-width: 1279px) {
+  .ambient-polaroid--3,
+  .ambient-polaroid--4 {
+    display: none;
+  }
+  .ambient-polaroid {
+    width: 138px;
+    opacity: 0.44;
+  }
+}
+
+@media (max-width: 919px) {
+  /* En móvil mostramos como máximo 2 Polaroids muy discretas para fluidez y legibilidad */
+  .ambient-polaroid--3,
+  .ambient-polaroid--4,
+  .ambient-polaroid--5,
+  .ambient-polaroid--6 {
+    display: none;
+  }
+  .ambient-polaroid {
+    width: 108px;
+    padding: 6px 6px 18px;
+    opacity: 0.28;
+    filter: blur(1.45px) saturate(0.85);
+  }
+  .ambient-polaroid--1 { top: 82px; left: -34px; transform: rotate(-13deg); }
+  .ambient-polaroid--2 { bottom: 84px; top: auto; right: -34px; transform: rotate(12deg); }
+}
+
+/* ==========================================================================
+   ESCENARIO 3D Y CHASIS FÍSICO DEL LIBRO ABIERTO
+   ========================================================================== */
 .book-stage {
   position: relative;
-  perspective: 2500px;
-  perspective-origin: 50% 44%;
+  perspective: 2600px;
+  perspective-origin: 50% 45%;
   margin: 0 auto;
   overflow: visible;
 }
 
-/* ==========================================================================
-   MODO PORTADA (CUBIERTA FRONTAL INDEPENDIENTE QUE SE ABRE AL ENTRAR)
-   ========================================================================== */
 .book-page-sheet {
   position: relative;
-  background-color: var(--color-ivory);
-  border: 1.5px solid var(--color-brown-line);
   min-height: 64vh;
   transform-style: preserve-3d;
 }
 
+.book-edge-stack {
+  display: none;
+  pointer-events: none;
+}
+
+.book-paper-block {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.book-spine-valley {
+  display: none;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   MODO PORTADA (CUBIERTA FRONTAL DE TAPA DURA CON LOMO COSIDO Y CANTO APILADO)
+   ========================================================================== */
 body[data-book-view="cover"] .book-page-sheet {
   max-width: 1020px;
   margin: 0 auto;
+  background-color: var(--color-ivory);
   background-image:
-    linear-gradient(90deg, rgba(121, 86, 56, 0.20) 0%, rgba(121, 86, 56, 0.06) 22px, transparent 54px),
-    linear-gradient(180deg, rgba(254, 244, 205, 0.45) 0%, rgba(255, 252, 239, 0.90) 38%, rgba(254, 244, 205, 0.42) 100%);
+    linear-gradient(90deg, rgba(105, 72, 43, 0.22) 0%, rgba(121, 86, 56, 0.06) 24px, transparent 58px),
+    linear-gradient(180deg, rgba(254, 244, 205, 0.45) 0%, rgba(255, 252, 239, 0.92) 38%, rgba(254, 244, 205, 0.40) 100%);
   border: 2px solid rgba(121, 86, 56, 0.44);
-  border-left: 10px solid #8E6846;
+  border-left: 11px solid #8A6443;
   border-radius: 6px 22px 22px 6px;
   padding: clamp(1.2rem, 3vw, 2.2rem) clamp(1.1rem, 3.2vw, 2.4rem) clamp(1.2rem, 2.6vw, 1.9rem);
-  /* Tapa dura + grosor visible de páginas crema apiladas a la derecha */
   box-shadow:
-    inset 4px 0 12px rgba(91, 62, 38, 0.16),
+    inset 5px 0 14px rgba(91, 62, 38, 0.18),
     5px 4px 0 -1px #FDF7E2,
     5px 4px 0 0.5px rgba(121, 86, 56, 0.24),
-    10px 8px 0 -1px #FAF0CE,
-    10px 8px 0 0.5px rgba(121, 86, 56, 0.20),
-    15px 12px 0 -1px #C8A57B,
-    15px 12px 0 0.8px rgba(91, 62, 38, 0.30),
-    0 22px 46px rgba(91, 62, 38, 0.18);
+    10px 8px 0 -1px #F8ECC8,
+    10px 8px 0 0.5px rgba(121, 86, 56, 0.22),
+    15px 12px 0 -1px #BD986E,
+    15px 12px 0 0.8px rgba(91, 62, 38, 0.34),
+    0 24px 50px rgba(79, 53, 30, 0.22);
 }
 
 html.has-asset-tex-paper-folded body[data-book-view="cover"] .book-page-sheet {
   background-image:
-    linear-gradient(90deg, rgba(121, 86, 56, 0.20) 0%, rgba(121, 86, 56, 0.05) 22px, transparent 54px),
+    linear-gradient(90deg, rgba(105, 72, 43, 0.22) 0%, rgba(121, 86, 56, 0.06) 24px, transparent 58px),
     linear-gradient(rgba(255, 252, 239, 0.72), rgba(255, 252, 239, 0.78)),
     var(--texture-paper-folded);
   background-size: auto, auto, cover;
@@ -67,35 +204,126 @@ body[data-book-view="cover"] .book-page-sheet::before {
 }
 
 /* ==========================================================================
-   MODO LIBRO ABIERTO: ESTRUCTURA REAL DE DOBLE PÁGINA ENFRENTADA
+   MODO LIBRO ABIERTO: TAPAS DE ENCUADERNACIÓN, GROSOR DE HOJAS Y LOMO EN VALLE
    ========================================================================== */
 body[data-book-view="spread"] .book-page-sheet {
   width: 100%;
-  background-color: var(--color-ivory);
-  background-image:
-    linear-gradient(180deg, rgba(254, 244, 205, 0.28) 0%, rgba(255, 252, 239, 0.90) 24%, rgba(255, 252, 239, 0.92) 78%, rgba(254, 244, 205, 0.32) 100%);
-  border: 1.5px solid rgba(121, 86, 56, 0.34);
-  border-radius: 14px;
-  padding: 0;
-  /* Borde de tapas artesanales y hojas apiladas a IZQUIERDA y DERECHA */
+  /* Estructura sólida de cubierta artesanal bajo las hojas abiertas */
+  background: linear-gradient(
+    90deg,
+    #B5906A 0%,
+    #C5A27B 4%,
+    #A7815A 48.5%,
+    #8B6644 50%,
+    #A7815A 51.5%,
+    #C5A27B 96%,
+    #B5906A 100%
+  );
+  border: 1.5px solid rgba(91, 62, 38, 0.48);
+  border-radius: 15px;
+  padding: 9px 18px 14px;
   box-shadow:
-    -6px 5px 0 -1px #FDF7E2,
-    -6px 5px 0 0.5px rgba(121, 86, 56, 0.22),
-    -11px 9px 0 -1px #C5A177,
-    -11px 9px 0 0.6px rgba(91, 62, 38, 0.28),
-    6px 5px 0 -1px #FDF7E2,
-    6px 5px 0 0.5px rgba(121, 86, 56, 0.22),
-    11px 9px 0 -1px #C5A177,
-    11px 9px 0 0.6px rgba(91, 62, 38, 0.28),
-    0 24px 48px rgba(91, 62, 38, 0.17);
+    inset 0 1px 0 rgba(255, 252, 239, 0.35),
+    inset 0 -2px 6px rgba(72, 48, 28, 0.28),
+    0 26px 54px rgba(72, 48, 28, 0.24),
+    0 8px 18px rgba(72, 48, 28, 0.14);
 }
 
-html.has-asset-tex-paper-folded body[data-book-view="spread"] .book-page-sheet {
+/* Bloques visibles de hojas apiladas a izquierda y derecha entre la tapa y el papel superior */
+body[data-book-view="spread"] .book-edge-stack {
+  display: block;
+  position: absolute;
+  top: 11px;
+  bottom: 14px;
+  width: 14px;
+  z-index: 2;
+}
+
+body[data-book-view="spread"] .book-edge-stack--left {
+  left: 6px;
+  border-radius: 7px 0 0 7px;
+  background:
+    linear-gradient(90deg, rgba(91, 62, 38, 0.26) 0%, rgba(91, 62, 38, 0.04) 55%, rgba(91, 62, 38, 0.16) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #FFFCEF 0px,
+      #FFFCEF 1.4px,
+      rgba(121, 86, 56, 0.24) 1.4px,
+      rgba(121, 86, 56, 0.24) 2.2px,
+      #F7EBC9 2.2px,
+      #F7EBC9 3.6px
+    );
+  border-left: 1px solid rgba(121, 86, 56, 0.32);
+  box-shadow: -2px 2px 6px rgba(72, 48, 28, 0.16);
+}
+
+body[data-book-view="spread"] .book-edge-stack--right {
+  right: 6px;
+  border-radius: 0 7px 7px 0;
+  background:
+    linear-gradient(270deg, rgba(91, 62, 38, 0.26) 0%, rgba(91, 62, 38, 0.04) 55%, rgba(91, 62, 38, 0.16) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #F7EBC9 0px,
+      #F7EBC9 1.4px,
+      rgba(121, 86, 56, 0.24) 1.4px,
+      rgba(121, 86, 56, 0.24) 2.2px,
+      #FFFCEF 2.2px,
+      #FFFCEF 3.6px
+    );
+  border-right: 1px solid rgba(121, 86, 56, 0.32);
+  box-shadow: 2px 2px 6px rgba(72, 48, 28, 0.16);
+}
+
+/* Bloque superior de páginas abiertas con relieve inferior de hojas apiladas */
+body[data-book-view="spread"] .book-paper-block {
+  position: relative;
+  z-index: 4;
+  background-color: var(--color-ivory);
+  border: 1px solid rgba(121, 86, 56, 0.30);
+  border-radius: 9px;
+  box-shadow:
+    0 3px 0 -1px #FDF5DC,
+    0 3px 0 0 rgba(121, 86, 56, 0.24),
+    0 6px 0 -1px #F3E5BE,
+    0 6px 0 0 rgba(121, 86, 56, 0.22),
+    0 10px 18px rgba(72, 48, 28, 0.18);
+}
+
+html.has-asset-tex-paper-folded body[data-book-view="spread"] .book-paper-block {
   background-image:
     linear-gradient(rgba(255, 252, 239, 0.74), rgba(255, 252, 239, 0.78)),
     var(--texture-paper-folded);
   background-size: auto, cover;
   background-position: center, center;
+}
+
+/* Valle central del lomo: depresión orgánica continua (sin línea negra dura) */
+body[data-book-view="spread"] .book-spine-valley {
+  display: block;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 78px;
+  transform: translateX(-50%);
+  z-index: 7;
+  background:
+    radial-gradient(ellipse 26px 14px at 50% 0%, rgba(91, 62, 38, 0.28) 0%, transparent 100%),
+    radial-gradient(ellipse 26px 16px at 50% 100%, rgba(91, 62, 38, 0.26) 0%, transparent 100%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(121, 86, 56, 0.03) 18%,
+      rgba(105, 72, 43, 0.11) 36%,
+      rgba(86, 58, 34, 0.22) 47.5%,
+      rgba(74, 49, 28, 0.27) 49.6%,
+      rgba(255, 250, 232, 0.26) 50.8%,
+      rgba(86, 58, 34, 0.21) 53.5%,
+      rgba(105, 72, 43, 0.09) 66%,
+      rgba(121, 86, 56, 0.03) 82%,
+      transparent 100%
+    );
 }
 
 /* Marcapáginas de cinta rosa saliendo del lomo superior */
@@ -111,12 +339,12 @@ html.has-asset-tex-paper-folded body[data-book-view="spread"] .book-page-sheet {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
   box-shadow: 0 3px 6px rgba(121, 86, 56, 0.14);
   pointer-events: none;
-  z-index: 6;
+  z-index: 9;
 }
 
 body[data-book-view="spread"] .book-ribbon-bookmark {
   right: auto;
-  left: calc(50% + 16px);
+  left: calc(50% + 14px);
 }
 
 /* Grid de doble página enfrentada (Izquierda + Lomo central + Derecha) */
@@ -128,59 +356,54 @@ body[data-book-view="spread"] .book-ribbon-bookmark {
   align-items: stretch;
 }
 
-/* Lomo central cosido con sombra de curvatura de ambas páginas hacia el centro */
-.book-spread-grid::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 58px;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(91, 62, 38, 0.04) 20%,
-    rgba(91, 62, 38, 0.16) 44%,
-    rgba(72, 48, 28, 0.28) 49.5%,
-    rgba(255, 252, 239, 0.25) 50.8%,
-    rgba(91, 62, 38, 0.18) 54%,
-    rgba(91, 62, 38, 0.05) 78%,
-    transparent 100%
-  );
-  pointer-events: none;
-  z-index: 5;
-}
-
-/* Puntadas sutiles de encuadernación artesanal a lo largo del pliegue central */
+/* Puntadas muy delicadas de cosido en el centro del pliegue (sin trazo oscuro duro) */
 .book-spread-grid::after {
   content: "";
   position: absolute;
-  top: 22px;
-  bottom: 22px;
+  top: 24px;
+  bottom: 24px;
   left: 50%;
   width: 0;
-  border-left: 1.5px dashed rgba(121, 86, 56, 0.26);
+  border-left: 1.3px dashed rgba(121, 86, 56, 0.20);
   pointer-events: none;
-  z-index: 6;
+  z-index: 8;
 }
 
 .book-half {
   position: relative;
   min-width: 0;
-  padding: clamp(1.3rem, 2.5vw, 2.15rem) clamp(1.15rem, 2.4vw, 2.1rem) 2.6rem;
+  padding: clamp(1.3rem, 2.4vw, 2.1rem) clamp(1.2rem, 2.4vw, 2.1rem) 2.5rem;
   display: flex;
   flex-direction: column;
 }
 
+/* Relieve óptico sutil en reposo: ligera convexidad luminosa y caída natural hacia el lomo */
 .book-half--left {
-  padding-right: clamp(1.85rem, 3.2vw, 2.85rem);
-  border-radius: 13px 0 0 0;
+  padding-right: clamp(2.1rem, 3.4vw, 3.1rem);
+  border-radius: 8px 0 0 0;
+  background-image: linear-gradient(
+    90deg,
+    rgba(121, 86, 56, 0.08) 0%,
+    rgba(255, 252, 239, 0.18) 10%,
+    rgba(255, 252, 239, 0.30) 42%,
+    rgba(255, 252, 239, 0.12) 74%,
+    rgba(105, 72, 43, 0.08) 91%,
+    rgba(82, 54, 30, 0.18) 100%
+  );
 }
 
 .book-half--right {
-  padding-left: clamp(1.85rem, 3.2vw, 2.85rem);
-  border-radius: 0 13px 0 0;
+  padding-left: clamp(2.1rem, 3.4vw, 3.1rem);
+  border-radius: 0 8px 0 0;
+  background-image: linear-gradient(
+    90deg,
+    rgba(82, 54, 30, 0.18) 0%,
+    rgba(105, 72, 43, 0.08) 9%,
+    rgba(255, 252, 239, 0.12) 26%,
+    rgba(255, 252, 239, 0.30) 58%,
+    rgba(255, 252, 239, 0.18) 90%,
+    rgba(121, 86, 56, 0.08) 100%
+  );
 }
 
 /* Número de folio manuscrito al pie de cada página del libro abierto */
@@ -195,18 +418,13 @@ body[data-book-view="spread"] .book-ribbon-bookmark {
   gap: 0.4rem;
 }
 
-.book-half--left .book-half__folio {
-  justify-content: flex-start;
-}
-
-.book-half--right .book-half__folio {
-  justify-content: flex-end;
-}
+.book-half--left .book-half__folio { justify-content: flex-start; }
+.book-half--right .book-half__folio { justify-content: flex-end; }
 
 /* Ajuste inteligente de componentes internos dentro de cada media página */
 .book-half .memories-grid,
 .book-half .memories-grid--scrapbook {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: var(--space-5) var(--space-4);
 }
 
@@ -226,8 +444,8 @@ body[data-book-view="spread"] .book-ribbon-bookmark {
 }
 
 html.has-asset-friendship-ribbon .book-half .ribbon-heading {
-  font-size: clamp(1.18rem, 1.5vw, 1.42rem);
-  padding: 0.62rem 3.4rem 0.92rem;
+  font-size: clamp(1.16rem, 1.48vw, 1.4rem);
+  padding: 0.66rem 3.4rem 0.94rem;
   min-width: min(320px, 100%);
   line-height: 1.05;
 }
@@ -269,13 +487,11 @@ html.has-asset-friendship-ribbon .book-half .ribbon-heading {
   right: auto;
 }
 
-/* Contenedor de mensajes flash dentro del libro abierto */
 body[data-book-view="spread"] .flash-stack {
   padding: var(--space-4) var(--space-5) 0;
   margin-bottom: 0;
 }
 
-/* Fallback limpio para páginas sin bloques explícitos izq/der (subpáginas admin o errores) */
 body[data-book-view="spread"] #bookPageContent:not(:has(.book-spread-grid)) {
   padding: clamp(1.35rem, 2.8vw, 2.35rem);
 }
@@ -289,8 +505,8 @@ body[data-book-view="spread"] #bookPageContent:not(:has(.book-spread-grid)) {
   margin-top: 0;
   padding: var(--space-3) clamp(1.1rem, 2.8vw, 2.2rem) var(--space-4);
   border-top: 1.5px dashed var(--color-brown-line);
-  background: linear-gradient(180deg, rgba(254, 244, 205, 0.16), rgba(254, 244, 205, 0.34));
-  border-radius: 0 0 13px 13px;
+  background: linear-gradient(180deg, rgba(254, 244, 205, 0.14), rgba(254, 244, 205, 0.30));
+  border-radius: 0 0 8px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -324,7 +540,7 @@ body[data-book-view="cover"] .book-folio-bar {
   padding: 0.38rem 0.95rem;
   border-radius: var(--radius-pill);
   border: 1.5px dashed var(--color-brown-line);
-  background-color: rgba(254, 244, 205, 0.75);
+  background-color: rgba(254, 244, 205, 0.78);
   color: var(--color-brown-deep);
   font-family: var(--font-hand);
   font-size: 1rem;
@@ -339,7 +555,7 @@ body[data-book-view="cover"] .book-folio-bar {
 }
 
 /* ==========================================================================
-   MOTOR 3D PAGE-CURL MULTI-SEGMENTO ARTICULADO (FASE 3 — CURVATURA REAL)
+   MOTOR 3D PAGE-CURL ANCLADO AL LOMO (12 FRANJAS NO UNIFORMES — CERO FLOTACIÓN)
    ========================================================================== */
 .book-stage.is-flipping {
   pointer-events: none;
@@ -355,14 +571,13 @@ body[data-book-view="cover"] .book-folio-bar {
   overflow: visible;
 }
 
-/* Panel estacionario que protege la página opuesta hasta que la hoja cae sobre ella */
+/* Panel estacionario que mantiene visible la página opuesta bajo el giro */
 .curl-under-pane {
   position: absolute;
   top: 0;
   height: 100%;
   overflow: hidden;
   background-color: var(--color-ivory);
-  border-radius: 13px 0 0 13px;
   z-index: 2;
 }
 
@@ -376,15 +591,34 @@ html.has-asset-tex-paper-folded .curl-under-pane {
 .curl-under-pane--left {
   left: 0;
   width: 50%;
-  border-radius: 13px 0 0 13px;
-  box-shadow: inset -20px 0 28px -14px rgba(91, 62, 38, 0.24);
+  border-radius: 8px 0 0 8px;
 }
 
 .curl-under-pane--right {
   left: 50%;
   width: 50%;
-  border-radius: 0 13px 13px 0;
-  box-shadow: inset 20px 0 28px -14px rgba(91, 62, 38, 0.24);
+  border-radius: 0 8px 8px 0;
+}
+
+/* Sombra continua de contacto en el lomo central durante todo el giro */
+.curl-spine-contact {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 46px;
+  transform: translateX(-50%);
+  z-index: 9;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(82, 54, 30, 0.14) 30%,
+    rgba(72, 48, 28, 0.30) 49.5%,
+    rgba(255, 250, 232, 0.22) 51%,
+    rgba(82, 54, 30, 0.14) 70%,
+    transparent 100%
+  );
 }
 
 /* Sombras dinámicas proyectadas por la hoja curva sobre ambas páginas */
@@ -394,18 +628,18 @@ html.has-asset-tex-paper-folded .curl-under-pane {
   top: 0;
   height: 100%;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
 }
 
 .curl-shadow-reveal {
-  background: linear-gradient(90deg, rgba(64, 42, 24, 0.42) 0%, rgba(64, 42, 24, 0.16) 40%, transparent 100%);
+  background: linear-gradient(90deg, rgba(64, 42, 24, 0.44) 0%, rgba(64, 42, 24, 0.16) 44%, transparent 100%);
   opacity: 0;
 }
 
 .curl-shadow-reveal--left {
   left: 0;
   width: 50%;
-  background: linear-gradient(270deg, rgba(64, 42, 24, 0.42) 0%, rgba(64, 42, 24, 0.16) 40%, transparent 100%);
+  background: linear-gradient(270deg, rgba(64, 42, 24, 0.44) 0%, rgba(64, 42, 24, 0.16) 44%, transparent 100%);
 }
 
 .curl-shadow-reveal--right {
@@ -434,7 +668,7 @@ html.has-asset-tex-paper-folded .curl-under-pane {
   background: linear-gradient(90deg, rgba(64, 42, 24, 0.44) 0%, rgba(64, 42, 24, 0.18) 46%, transparent 100%);
 }
 
-/* Ancla de giro en el lomo central (doble página) o borde izquierdo (móvil) */
+/* Eje de bisagra estrictamente anclado al lomo central (SIN rotateZ, CERO separación) */
 .curl-spine-anchor {
   position: absolute;
   top: 0;
@@ -444,7 +678,7 @@ html.has-asset-tex-paper-folded .curl-under-pane {
   will-change: transform;
 }
 
-/* Cada franja articulada del papel (8 segmentos anidados = curvatura física real) */
+/* Cadena de 12 franjas articuladas no uniformes (zona fina de flexión pegada al lomo) */
 .curl-strip {
   position: absolute;
   top: 0;
@@ -470,24 +704,17 @@ html.has-asset-tex-paper-folded .curl-under-pane {
   background-color: var(--color-ivory);
 }
 
-html.has-asset-tex-paper-folded .curl-face {
-  background-image:
-    linear-gradient(rgba(255, 252, 239, 0.74), rgba(255, 252, 239, 0.78)),
-    var(--texture-paper-folded);
-  background-size: auto, cover;
-}
-
 .curl-face--back {
   transform: rotateY(180deg);
   background-color: #FBF3DA;
 }
 
-/* Borde sutil del canto de la hoja en el segmento exterior */
+/* Canto sutil de papel en el borde exterior de la hoja que gira */
 .curl-strip--outer .curl-face--front {
-  box-shadow: inset -2px 0 0 rgba(121, 86, 56, 0.25);
+  box-shadow: inset -2px 0 0 rgba(121, 86, 56, 0.28);
 }
 .curl-strip--outer .curl-face--back {
-  box-shadow: inset 2px 0 0 rgba(121, 86, 56, 0.25);
+  box-shadow: inset 2px 0 0 rgba(121, 86, 56, 0.28);
 }
 
 .curl-face-inner {
@@ -497,7 +724,16 @@ html.has-asset-tex-paper-folded .curl-face {
   pointer-events: none;
 }
 
-/* Capa de iluminación y sombreado especular individual por franja */
+/* Textura continua de papel a ancho completo de hoja (evita repetición por franja) */
+html.has-asset-tex-paper-folded .curl-face-inner {
+  background-image:
+    linear-gradient(rgba(255, 252, 239, 0.74), rgba(255, 252, 239, 0.78)),
+    var(--texture-paper-folded);
+  background-size: auto, cover;
+  background-position: center, center;
+}
+
+/* Capa de sombreado C0 continuo por arista (sin franjas visibles) */
 .curl-shade {
   position: absolute;
   inset: 0;
@@ -505,7 +741,7 @@ html.has-asset-tex-paper-folded .curl-face {
   z-index: 8;
 }
 
-/* Reverso artesanal usado en modo página individual (móvil) o contraportada interior */
+/* Guarda interior artesanal (móvil o transición desde cubierta) */
 .book-endpaper-art {
   width: 100%;
   height: 100%;
@@ -594,7 +830,6 @@ html.has-asset-tex-paper-folded .curl-face {
   to { transform: rotate(360deg); }
 }
 
-/* Puntito vivo de estado en la esquina del botón compacto */
 .sound-dock__pulse {
   position: absolute;
   right: -1px;
@@ -617,7 +852,6 @@ html.has-asset-tex-paper-folded .curl-face {
   50% { transform: scale(1.22); }
 }
 
-/* Panel desplegable elegante que se abre al pulsar el botón superior izquierdo */
 .sound-dock__popover {
   position: absolute;
   top: 52px;
@@ -634,19 +868,13 @@ html.has-asset-tex-paper-folded .curl-face {
 }
 
 html.has-asset-bg-paper-butter .sound-dock__popover {
-  background-image: linear-gradient(rgba(255, 252, 239, 0.90), rgba(254, 244, 205, 0.93)), var(--background-butter);
+  background-image: linear-gradient(rgba(255, 252, 239, 0.88), rgba(254, 244, 205, 0.92)), var(--background-butter);
   background-size: cover;
 }
 
 @keyframes popoverFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .sound-dock__head {
@@ -691,9 +919,7 @@ html.has-asset-bg-paper-butter .sound-dock__popover {
   flex-shrink: 0;
 }
 
-.sound-dock__close:hover {
-  background-color: var(--color-cream);
-}
+.sound-dock__close:hover { background-color: var(--color-cream); }
 
 .eq-bars {
   display: inline-flex;
@@ -1026,20 +1252,34 @@ html.has-asset-washi-sage .gallery-tile__tape--sage { background-image: var(--de
 }
 
 /* ==========================================================================
-   ADAPTACIÓN RESPONSIVE MÓVIL (< 920px: hoja individual legible, cero overflow)
+   ADAPTACIÓN RESPONSIVE MÓVIL (< 920px: hoja individual con relieve, cero overflow)
    ========================================================================== */
 @media (max-width: 919px) {
   .book-stage {
-    perspective: 1550px;
+    perspective: 1600px;
   }
 
   body[data-book-view="spread"] .book-page-sheet {
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  body[data-book-view="spread"] .book-edge-stack,
+  body[data-book-view="spread"] .book-spine-valley {
+    display: none;
+  }
+
+  body[data-book-view="spread"] .book-paper-block {
     border-radius: 6px 16px 16px 6px;
-    border-left: 5px solid #8E6846;
+    border: 1.5px solid rgba(121, 86, 56, 0.34);
+    border-left: 7px solid #8A6443;
     box-shadow:
+      inset 6px 0 12px rgba(91, 62, 38, 0.14),
       4px 4px 0 -1px #FDF7E2,
       4px 4px 0 0.5px rgba(121, 86, 56, 0.22),
-      0 12px 26px rgba(91, 62, 38, 0.14);
+      0 14px 28px rgba(72, 48, 28, 0.16);
   }
 
   body[data-book-view="spread"] .book-ribbon-bookmark {
@@ -1052,13 +1292,13 @@ html.has-asset-washi-sage .gallery-tile__tape--sage { background-image: var(--de
     min-height: auto;
   }
 
-  .book-spread-grid::before,
   .book-spread-grid::after {
     display: none;
   }
 
   .book-half {
     padding: 1.15rem 1rem 1.4rem;
+    background-image: none;
   }
 
   .book-half--left {

@@ -8,6 +8,7 @@ from flask import current_app
 PENDING_OR_OPTIONAL_ASSETS = {
     # Fondos
     "bg_paper_main": "backgrounds/paper-main.webp",
+    "bg_paper_main_mobile": "backgrounds/paper-main-mobile.webp",
     "bg_paper_butter": "backgrounds/paper-butter.webp",
     "bg_paper_pink": "backgrounds/paper-pink.webp",
     "bg_paper_lavender": "backgrounds/paper-lavender.webp",
@@ -42,6 +43,7 @@ PENDING_OR_OPTIONAL_ASSETS = {
 
 ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".ogg", ".wav", ".m4a", ".webm"}
 SFX_SLOTS = ("page-flip", "camera-shutter", "letter-open")
+SFX_FILENAME_MARKERS = ("rustling-paper", "page-flip", "page_flip", "camera-shutter", "letter-open", "sfx")
 
 
 def _assets_root() -> Path:
@@ -92,6 +94,9 @@ def get_available_music_tracks() -> list[dict]:
     root_music_dir = get_project_music_dir()
     if root_music_dir.is_dir():
         for file_path in sorted(root_music_dir.iterdir(), key=lambda p: p.name.lower()):
+            lower_name = file_path.name.lower()
+            if any(marker in lower_name for marker in SFX_FILENAME_MARKERS):
+                continue
             if (
                 file_path.is_file()
                 and file_path.suffix.lower() in ALLOWED_AUDIO_EXTENSIONS

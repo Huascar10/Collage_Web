@@ -1,9 +1,9 @@
-/* Motor de navegación 3D Page-Curl Multi-Segmento Articulado (Fase 3) + Gestos táctiles
-   - Libro físico de doble página enfrentada en escritorio/tablet (>= 920px) y hoja individual en móvil (< 920px)
-   - Curvatura física real mediante cadena anidada de 8 segmentos articulados en 3D (1320ms)
-   - Iluminación dinámica por segmento, sombra móvil sobre ambas páginas y reverso real sin efecto espejo
-   - Sincronizado exactamente con el sonido orgánico de papel (Web Audio API)
-   - Preserva música continua, formularios, rutas, historial y respeta prefers-reduced-motion
+/* Motor de navegación 3D Page-Curl Anclado al Lomo (Fase 4) + Ambientación dinámica estable
+   - Geometría corregida: anclaje absoluto al bloque de papel (#bookPaperBlock) y eje vertical del lomo (SIN rotateZ)
+   - 12 franjas articuladas de ancho no uniforme: zona fina de bisagra pegada al lomo + curvatura orgánica exterior
+   - Sombreado C0 continuo armonizado con la depresión del lomo en reposo (cero separación, cero bandas)
+   - Sincronizado con el sonido real recortado de 0 a 2s (static/assets/sfx/page-flip.mp3)
+   - Mantiene estables las fotografías ambientales de fondo y la música continua
 */
 (function () {
   if (window.__NHBookNavInit) return;
@@ -19,9 +19,18 @@
     { path: "/compartir", label: "Compartir y QR", view: "spread", leftPage: 12, rightPage: 13 }
   ];
 
-  const STRIP_COUNT = 10;
-  const STRIP_OVERLAP_PX = 1.0;
-  const FLIP_DURATION_MS = 1320; // 1.32s: natural, fluido y con inercia de papel real
+  // 12 franjas no uniformes (suma exacta = 1.000): segmentos finos junto al lomo para bisagra realista sin desprendimiento
+  const STRIP_FRACS = [0.035, 0.045, 0.06, 0.08, 0.095, 0.11, 0.115, 0.115, 0.11, 0.095, 0.075, 0.065];
+  const STRIP_COUNT = STRIP_FRACS.length;
+  const STRIP_OVERLAP_PX = 1.05;
+  const FLIP_DURATION_MS = 1360; // 1.36s: inercia natural armonizada con el roce de papel real (0–2s)
+
+  // Posiciones acumuladas normalizadas (0 en el lomo -> 1 en el canto exterior)
+  const STRIP_EDGES = [0];
+  for (let i = 0; i < STRIP_COUNT; i++) {
+    STRIP_EDGES.push(STRIP_EDGES[i] + STRIP_FRACS[i]);
+  }
+  STRIP_EDGES[STRIP_COUNT] = 1;
 
   let isFlipping = false;
   let activeProgress = 0;
@@ -211,6 +220,49 @@
     }
   }
 
+  /* Actualización estable de las fotografías ambientales (solo si cambia el conjunto publicado) */
+  async function refreshAmbientPhotos() {
+    const layer = document.getElementById("ambientPhotosLayer");
+    if (!layer) return;
+    try {
+      const resp = await fetch("/api/v1/ambient-photos", { credentials: "same-origin" });
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      const currentIds = Array.from(layer.querySelectorAll("[data-ambient-photo-id]")).map((el) => Number(el.dataset.ambientPhotoId));
+      const nextIds = items.map((it) => Number(it.id));
+      if (currentIds.length === nextIds.length && currentIds.every((id, idx) => id === nextIds[idx])) {
+        return; // Sin cambios -> mantener estabilidad visual absoluta
+      }
+      layer.innerHTML = "";
+      items.forEach((photo, idx) => {
+        const fig = document.createElement("figure");
+        fig.className = `ambient-polaroid ambient-polaroid--${idx + 1}`;
+        fig.dataset.ambientPhotoId = String(photo.id);
+
+        const tape = document.createElement("span");
+        tape.className = "ambient-polaroid__tape";
+        tape.setAttribute("aria-hidden", "true");
+
+        const win = document.createElement("div");
+        win.className = "ambient-polaroid__window";
+
+        const img = document.createElement("img");
+        img.src = photo.thumb_url;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+
+        win.appendChild(img);
+        fig.appendChild(tape);
+        fig.appendChild(win);
+        layer.appendChild(fig);
+      });
+    } catch {}
+  }
+
+  window.NHRefreshAmbientPhotos = refreshAmbientPhotos;
+
   function runPageHooks() {
     if (typeof window.NHInitMemoryForm === "function") {
       window.NHInitMemoryForm();
@@ -221,72 +273,99 @@
   }
 
   /* ==========================================================================
-     CINEMÁTICA DE CURVATURA REAL DEL PAPEL (8 FRANGAS ARTICULADAS EN 3D)
-     - Fase 0.00 -> 0.28: la esquina/borde exterior se levanta primero (curvatura cóncava)
-     - Fase 0.28 -> 0.72: arco cilíndrico amplio cruzando el lomo central (50° de flexión real)
-     - Fase 0.72 -> 1.00: el lomo se asienta primero y el borde exterior cae con inercia suave
+     CINEMÁTICA ANCLADA AL LOMO (12 FRANJAS NO UNIFORMES)
+     - Franjas 0..2 junto al lomo: permanecen articuladas en la depresión central sin despegarse
+     - Franjas 3..11 hacia el canto exterior: desarrollan una curva flexible continua de papel real
      ========================================================================== */
   function computeStripWorldAngles(progress) {
     const p = Math.min(1, Math.max(0, progress));
-    // Curva de avance orgánica: arranque suave, cruce fluido y desaceleración amortiguada al caer
-    const baseDeg = 180 * Math.pow(Math.sin(p * Math.PI * 0.5), 1.72);
+    // Avance orgánico con arranque suave, paso fluido sobre el lomo y aterrizaje amortiguado
+    const baseDeg = 180 * Math.pow(Math.sin(p * Math.PI * 0.5), 1.82);
 
-    // Onda 1: levante adelantado del borde exterior al despegar la hoja del álbum
-    const liftWindow = p < 0.48 ? Math.pow(Math.sin((p / 0.48) * Math.PI), 1.15) : 0;
-    // Onda 2: arrastre aerodinámico e inercia de la punta mientras cruza el centro y se posa
-    const dragWindow = p > 0.14 ? Math.pow(Math.sin(((p - 0.14) / 0.86) * Math.PI), 1.32) : 0;
+    // Onda 1: despegue anticipado del canto exterior mientras el lomo permanece sujeto
+    const liftWindow = p < 0.46 ? Math.pow(Math.sin((p / 0.46) * Math.PI), 1.18) : 0;
+    // Onda 2: arco aerodinámico y desenrollado progresivo al posarse en el lado opuesto
+    const dragWindow = p > 0.16 ? Math.pow(Math.sin(((p - 0.16) / 0.84) * Math.PI), 1.35) : 0;
+
+    // Retardo suave de la raíz pegada al lomo durante el inicio para que el borde interior gire en bisagra real
+    const spineRootLead = 180 * Math.pow(Math.sin(p * Math.PI * 0.5), 2.05);
 
     const worldAngles = new Array(STRIP_COUNT);
     for (let i = 0; i < STRIP_COUNT; i++) {
-      const u = i / (STRIP_COUNT - 1); // 0 en el lomo, 1 en el borde exterior
-      const lift = 46 * Math.pow(u, 1.55) * liftWindow;
-      const drag = 56 * Math.pow(u, 1.30) * dragWindow;
-      const raw = baseDeg + lift - drag;
+      // Centro normalizado de cada franja no uniforme (0 = lomo exacto, 1 = borde exterior)
+      const u = (STRIP_EDGES[i] + STRIP_EDGES[i + 1]) * 0.5;
+      // Mezcla suave entre el pivote sujeto del lomo y el cuerpo flexible de la hoja
+      const bodyBlend = Math.min(1, Math.pow(u / 0.22, 1.15));
+      const carrier = spineRootLead * (1 - bodyBlend) + baseDeg * bodyBlend;
+
+      const lift = 42 * Math.pow(u, 1.65) * liftWindow;
+      const drag = 54 * Math.pow(u, 1.25) * dragWindow;
+      const raw = carrier + lift - drag;
       worldAngles[i] = Math.min(180, Math.max(0, raw));
     }
     return worldAngles;
   }
 
+  /* Iluminación C0 continua por arista combinando ángulo 3D + sombra natural del valle del lomo */
+  function shadeAtBoundary(angleDeg, uNorm, isFrontFace) {
+    const rad = (angleDeg * Math.PI) / 180;
+    const sinA = Math.sin(rad);
+    // Sombra cálida de profundidad en la zona pegada al lomo (armoniza con .book-half en reposo)
+    const spineValleyDark = Math.pow(Math.max(0, 1 - uNorm), 3.2) * 0.22;
+    const tiltDark = sinA * (isFrontFace ? 0.26 : 0.30);
+
+    // Brillo suave de luz cenital sobre la cresta curva de papel crema
+    const specCenter = isFrontFace ? 48 : 132;
+    const specDist = Math.abs(angleDeg - specCenter) / 42;
+    const gloss = specDist < 1 ? Math.pow(1 - specDist, 2) * 0.14 * Math.min(1, uNorm * 3.5) : 0;
+
+    const net = spineValleyDark + tiltDark - gloss;
+    if (net >= 0) {
+      return `rgba(82, 54, 30, ${Math.min(0.40, net).toFixed(3)})`;
+    }
+    return `rgba(255, 252, 239, ${Math.min(0.18, -net).toFixed(3)})`;
+  }
+
   function buildArticulatedMesh(options) {
     const {
-      sheetWidth,
-      sheetLeft = 0,
-      sheetTop = 0,
+      blockWidth,
+      blockLeft,
+      blockTop,
       leafHeight,
       leafWidth,
       anchorLeft,
-      direction, // +1: derecha->izquierda (hinge left), -1: izquierda->derecha (hinge right)
+      direction, // +1: derecha->izquierda, -1: izquierda->derecha
       frontHtml,
       backHtml,
       underPaneSide, // "left" | "right" | null
       underPaneHtml,
-      revealSide // "left" | "right" | "full"
+      revealSide, // "left" | "right" | "full"
+      showSpineContact // true en modo doble página
     } = options;
 
     const overlay = document.createElement("div");
     overlay.className = "curl-overlay";
     overlay.setAttribute("aria-hidden", "true");
     overlay.setAttribute("inert", "");
-    overlay.style.left = `${sheetLeft}px`;
-    overlay.style.top = `${sheetTop}px`;
-    overlay.style.width = `${sheetWidth}px`;
+    overlay.style.left = `${blockLeft}px`;
+    overlay.style.top = `${blockTop}px`;
+    overlay.style.width = `${blockWidth}px`;
     overlay.style.height = `${leafHeight}px`;
 
-    // 1. Panel estacionario (mantiene visible la página opuesta mientras la hoja vuela sobre ella)
-    let underPane = null;
+    // 1. Panel estacionario opuesto
     if (underPaneSide && underPaneHtml) {
-      underPane = document.createElement("div");
+      const underPane = document.createElement("div");
       underPane.className = `curl-under-pane curl-under-pane--${underPaneSide}`;
       underPane.innerHTML = underPaneHtml;
       overlay.appendChild(underPane);
     }
 
-    // 2. Sombra sobre la página que se va descubriendo
+    // 2. Sombra sobre la página descubierta
     const revealShadow = document.createElement("div");
     revealShadow.className = `curl-shadow-reveal curl-shadow-reveal--${revealSide}`;
     overlay.appendChild(revealShadow);
 
-    // 3. Sombra móvil sobre la página donde va aterrizando la hoja
+    // 3. Sombra móvil sobre la página donde se asienta la hoja
     let landShadow = null;
     if (underPaneSide) {
       landShadow = document.createElement("div");
@@ -294,32 +373,43 @@
       overlay.appendChild(landShadow);
     }
 
-    // 4. Cadena anidada de 8 franjas 3D desde el lomo hasta el borde exterior
+    // 4. Sombra continua de contacto en el lomo central (evita sensación de hoja flotante)
+    if (showSpineContact) {
+      const spineContact = document.createElement("div");
+      spineContact.className = "curl-spine-contact";
+      overlay.appendChild(spineContact);
+    }
+
+    // 5. Eje vertical de bisagra exactamente en el lomo central (SIN rotateZ)
     const spineAnchor = document.createElement("div");
     spineAnchor.className = "curl-spine-anchor";
     spineAnchor.style.left = `${anchorLeft}px`;
     spineAnchor.style.width = "0px";
     spineAnchor.style.height = `${leafHeight}px`;
+    spineAnchor.style.transform = "translateZ(0.5px)";
 
-    const sliceW = leafWidth / STRIP_COUNT;
     const isForward = direction >= 0;
     const strips = [];
     const frontShades = [];
     const backShades = [];
 
     let parentNode = spineAnchor;
+    let prevExactW = 0;
+
     for (let i = 0; i < STRIP_COUNT; i++) {
       const isOuter = i === STRIP_COUNT - 1;
-      const stripW = isOuter ? sliceW : sliceW + STRIP_OVERLAP_PX;
+      const exactW = STRIP_FRACS[i] * leafWidth;
+      const offsetFromSpine = STRIP_EDGES[i] * leafWidth;
+      const stripW = isOuter ? exactW : exactW + STRIP_OVERLAP_PX;
 
       const strip = document.createElement("div");
       strip.className = `curl-strip ${isForward ? "curl-strip--forward" : "curl-strip--backward"}${isOuter ? " curl-strip--outer" : ""}`;
-      strip.style.width = `${stripW}px`;
+      strip.style.width = `${stripW.toFixed(2)}px`;
       strip.style.height = `${leafHeight}px`;
       if (isForward) {
-        strip.style.left = i === 0 ? "0px" : `${sliceW}px`;
+        strip.style.left = i === 0 ? "0px" : `${prevExactW.toFixed(2)}px`;
       } else {
-        strip.style.right = i === 0 ? "0px" : `${sliceW}px`;
+        strip.style.right = i === 0 ? "0px" : `${prevExactW.toFixed(2)}px`;
       }
 
       // Cara frontal del segmento
@@ -329,9 +419,9 @@
       frontInner.className = "curl-face-inner";
       frontInner.style.width = `${leafWidth}px`;
       if (isForward) {
-        frontInner.style.left = `${-(i * sliceW)}px`;
+        frontInner.style.left = `${(-offsetFromSpine).toFixed(2)}px`;
       } else {
-        frontInner.style.right = `${-(i * sliceW)}px`;
+        frontInner.style.right = `${(-offsetFromSpine).toFixed(2)}px`;
       }
       frontInner.innerHTML = frontHtml;
       const fShade = document.createElement("div");
@@ -339,16 +429,16 @@
       front.appendChild(frontInner);
       front.appendChild(fShade);
 
-      // Cara posterior (reverso real, alineado exactamente sin efecto espejo)
+      // Cara posterior (reverso real sin efecto espejo, pixel-perfect con anchos no uniformes)
       const back = document.createElement("div");
       back.className = "curl-face curl-face--back";
       const backInner = document.createElement("div");
       backInner.className = "curl-face-inner";
       backInner.style.width = `${leafWidth}px`;
       if (isForward) {
-        backInner.style.right = `${-(i * sliceW)}px`;
+        backInner.style.right = `${(-offsetFromSpine).toFixed(2)}px`;
       } else {
-        backInner.style.left = `${-(i * sliceW)}px`;
+        backInner.style.left = `${(-offsetFromSpine).toFixed(2)}px`;
       }
       backInner.innerHTML = backHtml;
       const bShade = document.createElement("div");
@@ -364,6 +454,7 @@
       frontShades.push(fShade);
       backShades.push(bShade);
       parentNode = strip;
+      prevExactW = exactW;
     }
 
     overlay.appendChild(spineAnchor);
@@ -379,30 +470,13 @@
     };
   }
 
-  /* Iluminación continua (C0) evaluada en cada arista k = 0..N para eliminar cualquier banda vertical */
-  function shadeAtBoundary(angleDeg, isFrontFace) {
-    const rad = (angleDeg * Math.PI) / 180;
-    const sinA = Math.sin(rad);
-    // Sombra cálida suave al cruzar 90° (máx 0.30), con ligero brillo de papel crema hacia 40° / 140°
-    const dark = sinA * (isFrontFace ? 0.28 : 0.32);
-    const specularCenter = isFrontFace ? 46 : 134;
-    const specDist = Math.abs(angleDeg - specularCenter) / 42;
-    const gloss = specDist < 1 ? Math.pow(1 - specDist, 2) * 0.14 : 0;
-    // Mezclar en un único rgba continuo (valor negativo = luz crema cálida, positivo = sombra marrón cálida)
-    const net = dark - gloss;
-    if (net >= 0) {
-      return `rgba(82, 54, 30, ${Math.min(0.36, net).toFixed(3)})`;
-    }
-    return `rgba(255, 252, 239, ${Math.min(0.2, -net).toFixed(3)})`;
-  }
-
   function applyMeshFrame(mesh, progress, direction, isSingleMobile) {
     const p = Math.min(1, Math.max(0, progress));
     const sign = direction >= 0 ? -1 : 1;
     const isForward = direction >= 0;
     const worldAngles = computeStripWorldAngles(p);
 
-    // Evaluar ángulos en las N+1 aristas para interpolación de luz 100% continua entre franjas vecinas
+    // Ángulos interpolados en las N+1 aristas para sombreado C0 sin bandas
     const edgeAngles = new Array(STRIP_COUNT + 1);
     edgeAngles[0] = worldAngles[0];
     for (let k = 1; k < STRIP_COUNT; k++) {
@@ -410,43 +484,35 @@
     }
     edgeAngles[STRIP_COUNT] = worldAngles[STRIP_COUNT - 1];
 
-    // Sutil elevación diagonal de la esquina inferior (simula tomar la hoja por la esquina)
-    const archFactor = Math.sin(p * Math.PI);
-    const cornerTiltDeg = sign * 2.1 * archFactor * (1 - Math.abs(p - 0.38));
-    mesh.spineAnchor.style.transform = `translateZ(2px) rotateZ(${cornerTiltDeg.toFixed(2)}deg)`;
+    // Eje del lomo ESTRICTAMENTE bloqueado verticalmente (cero rotateZ -> cero separación del lomo)
+    mesh.spineAnchor.style.transform = "translateZ(0.5px)";
 
     for (let i = 0; i < STRIP_COUNT; i++) {
       const localDeg = i === 0 ? worldAngles[0] : worldAngles[i] - worldAngles[i - 1];
       mesh.strips[i].style.transform = `rotateY(${(sign * localDeg).toFixed(2)}deg)`;
 
-      // Sombreado C0 continuo: el color del borde derecho de la franja i coincide EXACTAMENTE con el izquierdo de i+1
-      const cFrontSpine = shadeAtBoundary(edgeAngles[i], true);
-      const cFrontOuter = shadeAtBoundary(edgeAngles[i + 1], true);
-      const cBackSpine = shadeAtBoundary(edgeAngles[i], false);
-      const cBackOuter = shadeAtBoundary(edgeAngles[i + 1], false);
+      const cFrontSpine = shadeAtBoundary(edgeAngles[i], STRIP_EDGES[i], true);
+      const cFrontOuter = shadeAtBoundary(edgeAngles[i + 1], STRIP_EDGES[i + 1], true);
+      const cBackSpine = shadeAtBoundary(edgeAngles[i], STRIP_EDGES[i], false);
+      const cBackOuter = shadeAtBoundary(edgeAngles[i + 1], STRIP_EDGES[i + 1], false);
 
       if (isForward) {
-        // Frente: izquierda=lomo (i), derecha=exterior (i+1) | Reverso (rotado 180°): izquierda=exterior (i+1), derecha=lomo (i)
         mesh.frontShades[i].style.background = `linear-gradient(90deg, ${cFrontSpine}, ${cFrontOuter})`;
         mesh.backShades[i].style.background = `linear-gradient(90deg, ${cBackOuter}, ${cBackSpine})`;
       } else {
-        // Retroceso: Frente tiene derecha=lomo (i), izquierda=exterior (i+1) | Reverso tiene izquierda=lomo (i), derecha=exterior (i+1)
         mesh.frontShades[i].style.background = `linear-gradient(90deg, ${cFrontOuter}, ${cFrontSpine})`;
         mesh.backShades[i].style.background = `linear-gradient(90deg, ${cBackSpine}, ${cBackOuter})`;
       }
     }
 
-    // Sombra proyectada sobre la página que se descubre (intensa al inicio, se disipa al abrirse)
-    const revealOpacity = Math.max(0, Math.pow(1 - p, 1.35) * 0.92);
+    const revealOpacity = Math.max(0, Math.pow(1 - p, 1.35) * 0.90);
     mesh.revealShadow.style.opacity = revealOpacity.toFixed(3);
 
-    // Sombra móvil sobre la página opuesta donde la hoja aterriza suavemente
     if (mesh.landShadow) {
-      const landOpacity = p > 0.36 ? Math.sin(((p - 0.36) / 0.64) * Math.PI) * 0.88 : 0;
+      const landOpacity = p > 0.34 ? Math.sin(((p - 0.34) / 0.66) * Math.PI) * 0.86 : 0;
       mesh.landShadow.style.opacity = Math.max(0, landOpacity).toFixed(3);
     }
 
-    // En móvil (hoja individual), al pasar 128° desvanecemos suavemente el borde fuera de pantalla
     if (isSingleMobile) {
       const fadeOut = p > 0.78 ? Math.max(0, 1 - (p - 0.78) / 0.22) : 1;
       mesh.spineAnchor.style.opacity = fadeOut.toFixed(3);
@@ -472,10 +538,20 @@
         }
       }
 
-      // Renderizar primer cuadro sincronizado antes del primer paint
       applyMeshFrame(mesh, reverseTimeline ? 1 : 0, direction, isSingleMobile);
       requestAnimationFrame(tick);
     });
+  }
+
+  function measurePaperBlockRelativeToStage(stage, paperBlock) {
+    const sRect = stage.getBoundingClientRect();
+    const bRect = paperBlock.getBoundingClientRect();
+    return {
+      left: bRect.left - sRect.left,
+      top: bRect.top - sRect.top,
+      width: bRect.width,
+      height: bRect.height
+    };
   }
 
   async function navigateBook(targetUrl, options = {}) {
@@ -484,7 +560,6 @@
     const destPath = normalizePath(url.pathname);
     const pushHistory = options.pushHistory !== false;
 
-    // Evitar giro redundante si ya estamos en la misma URL exacta (salvo /sorprendeme)
     if (destPath === currentPath && url.search === window.location.search && destPath !== "/sorprendeme" && pushHistory) {
       return;
     }
@@ -497,9 +572,9 @@
     }
 
     const stage = document.getElementById("bookStage");
-    const sheet = document.getElementById("bookPageSheet");
+    const paperBlock = document.getElementById("bookPaperBlock") || document.getElementById("bookPageSheet");
     const pageMount = document.getElementById("bookPageContent");
-    if (!stage || !sheet || !pageMount) {
+    if (!stage || !paperBlock || !pageMount) {
       window.location.href = url.href;
       return;
     }
@@ -541,7 +616,6 @@
       const toView = (doc.body && doc.body.dataset.bookView) || "spread";
       const incomingRawHtml = incomingMount.innerHTML;
 
-      // Respeto estricto a prefers-reduced-motion: cambio inmediato sin 3D preservando música
       if (reducedMotionEnabled()) {
         applyParsedHeadAndMeta(doc);
         pageMount.innerHTML = incomingRawHtml;
@@ -563,7 +637,6 @@
         return;
       }
 
-      // Capturar snapshot limpio ANTES de montar el nuevo contenido
       const oldParts = extractSpreadParts(pageMount);
       const newParts = extractSpreadParts(incomingMount);
 
@@ -573,9 +646,7 @@
 
       const useDoubleSpread = isDoublePageViewport() && (toView === "spread" || fromView === "spread");
 
-      // Montar el nuevo libro debajo para que revele progresivamente al levantarse la hoja
       applyParsedHeadAndMeta(doc);
-      // Si cerramos hacia la portada desde doble página, mantenemos el ancho abierto durante el giro
       const closingToCover = useDoubleSpread && fromView === "spread" && toView === "cover";
       if (closingToCover) {
         document.body.dataset.bookView = "spread";
@@ -583,7 +654,6 @@
 
       if (useDoubleSpread) {
         activeMode = "double-spread";
-        // En cierre hacia portada, dejamos un spread temporal (contraportada + portada) durante el giro
         if (closingToCover) {
           pageMount.innerHTML = `
             <div class="book-spread-grid">
@@ -597,16 +667,13 @@
         updateNavActiveStates(finalPath);
         updateFolioBar(finalPath);
 
-        const sheetW = sheet.offsetWidth;
-        const halfW = sheetW / 2;
-        const leafH = Math.min(sheet.offsetHeight, Math.max(window.innerHeight * 1.15, 760));
+        // Medición EXACTA del bloque físico de papel (#bookPaperBlock) dentro de las tapas
+        const geom = measurePaperBlockRelativeToStage(stage, paperBlock);
+        const halfW = geom.width / 2;
+        const leafH = Math.min(geom.height, Math.max(window.innerHeight * 1.15, 760));
 
         let mesh;
         if (direction >= 0) {
-          // AVANZAR (derecha -> izquierda sobre el lomo central):
-          // - Izquierda fija debajo: OLD Left (o guarda interior si venimos de Portada)
-          // - Derecha descubriéndose debajo: NEW Right (ya montado en el DOM real)
-          // - Hoja curva giratoria: Frente = OLD Right (o Portada), Reverso = NEW Left
           const frontHalf = fromView === "cover"
             ? `<div class="book-half book-half--right">${oldParts.fullHtml}</div>`
             : oldParts.rightHtml;
@@ -616,9 +683,9 @@
           const backHalf = newParts.leftHtml;
 
           mesh = buildArticulatedMesh({
-            sheetWidth: sheetW,
-            sheetLeft: sheet.offsetLeft,
-            sheetTop: sheet.offsetTop,
+            blockWidth: geom.width,
+            blockLeft: geom.left,
+            blockTop: geom.top,
             leafHeight: leafH,
             leafWidth: halfW,
             anchorLeft: halfW,
@@ -627,21 +694,18 @@
             backHtml: backHalf,
             underPaneSide: "left",
             underPaneHtml: underLeft,
-            revealSide: "right"
+            revealSide: "right",
+            showSpineContact: true
           });
         } else {
-          // RETROCEDER (izquierda -> derecha sobre el lomo central):
-          // - Izquierda descubriéndose debajo: NEW Left (ya montado en el DOM real)
-          // - Derecha fija debajo: OLD Right
-          // - Hoja curva giratoria: Frente = OLD Left, Reverso = NEW Right (o Portada si volvemos a /)
           const backHalf = closingToCover
             ? `<div class="book-half book-half--right">${newParts.fullHtml}</div>`
             : newParts.rightHtml;
 
           mesh = buildArticulatedMesh({
-            sheetWidth: sheetW,
-            sheetLeft: sheet.offsetLeft,
-            sheetTop: sheet.offsetTop,
+            blockWidth: geom.width,
+            blockLeft: geom.left,
+            blockTop: geom.top,
             leafHeight: leafH,
             leafWidth: halfW,
             anchorLeft: halfW,
@@ -650,14 +714,15 @@
             backHtml: backHalf,
             underPaneSide: "right",
             underPaneHtml: oldParts.rightHtml,
-            revealSide: "left"
+            revealSide: "left",
+            showSpineContact: true
           });
         }
 
         stage.appendChild(mesh.overlay);
 
-        // Disparar sonido orgánico de papel sincronizado exactamente con el despegue de la esquina
-        if (window.NHSfx) window.NHSfx.play("page-flip", FLIP_DURATION_MS / 1000);
+        // Sonido real recortado (0–2s) disparado en el instante exacto del despegue
+        if (window.NHSfx) window.NHSfx.play("page-flip");
 
         await animateCurlMesh(mesh, direction, false, false);
         mesh.overlay.remove();
@@ -667,11 +732,9 @@
           pageMount.innerHTML = incomingRawHtml;
         }
       } else {
-        // MODO MÓVIL / PANTALLA ESTRECHA (< 920px):
-        // Hoja individual legible sin desbordamiento, conservando la misma curvatura 3D de 8 segmentos
         activeMode = "single-mobile";
-        const sheetW = sheet.offsetWidth;
-        const leafH = Math.min(sheet.offsetHeight, Math.max(window.innerHeight * 1.12, 680));
+        const geom = measurePaperBlockRelativeToStage(stage, paperBlock);
+        const leafH = Math.min(geom.height, Math.max(window.innerHeight * 1.12, 680));
 
         let mesh;
         if (direction >= 0) {
@@ -680,43 +743,44 @@
           updateFolioBar(finalPath);
 
           mesh = buildArticulatedMesh({
-            sheetWidth: sheetW,
-            sheetLeft: sheet.offsetLeft,
-            sheetTop: sheet.offsetTop,
+            blockWidth: geom.width,
+            blockLeft: geom.left,
+            blockTop: geom.top,
             leafHeight: leafH,
-            leafWidth: sheetW,
+            leafWidth: geom.width,
             anchorLeft: 0,
             direction: 1,
             frontHtml: `<div style="padding:1rem;">${oldParts.fullHtml}</div>`,
             backHtml: buildEndpaperHtml("Pasando página..."),
             underPaneSide: null,
             underPaneHtml: "",
-            revealSide: "full"
+            revealSide: "full",
+            showSpineContact: false
           });
 
           stage.appendChild(mesh.overlay);
-          if (window.NHSfx) window.NHSfx.play("page-flip", FLIP_DURATION_MS / 1000);
+          if (window.NHSfx) window.NHSfx.play("page-flip");
           await animateCurlMesh(mesh, 1, false, true);
           mesh.overlay.remove();
         } else {
-          // Retroceder en móvil: la hoja anterior cae curva desde la izquierda sobre la actual
           mesh = buildArticulatedMesh({
-            sheetWidth: sheetW,
-            sheetLeft: sheet.offsetLeft,
-            sheetTop: sheet.offsetTop,
+            blockWidth: geom.width,
+            blockLeft: geom.left,
+            blockTop: geom.top,
             leafHeight: leafH,
-            leafWidth: sheetW,
+            leafWidth: geom.width,
             anchorLeft: 0,
             direction: 1,
             frontHtml: `<div style="padding:1rem;">${newParts.fullHtml}</div>`,
             backHtml: buildEndpaperHtml("Volviendo atrás..."),
             underPaneSide: null,
             underPaneHtml: "",
-            revealSide: "full"
+            revealSide: "full",
+            showSpineContact: false
           });
 
           stage.appendChild(mesh.overlay);
-          if (window.NHSfx) window.NHSfx.play("page-flip", FLIP_DURATION_MS / 1000);
+          if (window.NHSfx) window.NHSfx.play("page-flip");
           await animateCurlMesh(mesh, 1, true, true);
           pageMount.innerHTML = incomingRawHtml;
           updateNavActiveStates(finalPath);
