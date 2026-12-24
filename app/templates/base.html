@@ -42,6 +42,25 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/book.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/intro.css') }}">
+  {# Prevención síncrona de destello antes del libro cerrado en nuevas sesiones (sin cookies ni bloqueo sin JS) #}
+  <script>
+    (function () {
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        var force = qs.get("intro") === "1" || qs.get("replay_intro") === "1";
+        var seen = window.sessionStorage.getItem("nh_story_intro_seen_v1") === "1";
+        var path = window.location.pathname || "/";
+        if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+        var sameRef = false;
+        try { sameRef = Boolean(document.referrer && new URL(document.referrer).origin === window.location.origin); } catch (e) {}
+        var eligible = path === "/" ? !sameRef : (["/recuerdos", "/historia", "/galeria", "/favoritos", "/sorprendeme"].indexOf(path) !== -1 && !sameRef);
+        if (force || (!seen && eligible)) {
+          document.documentElement.classList.add("nh-intro-pending");
+        }
+      } catch (e) {}
+    })();
+  </script>
   {% block extra_css %}{% endblock %}
 </head>
 <body
@@ -49,6 +68,9 @@
   data-book-view="{% block book_view %}spread{% endblock %}"
 >
   <a href="#contenido" class="sr-only">Saltar al contenido principal</a>
+
+  {# Fase 5: Introducción cinematográfica a pantalla completa (El libro de los tres mosqueteros) #}
+  {% include "components/story_intro.html" %}
 
   {# Reproductor musical compacto fijo arriba a la izquierda + controles independientes de sonido de papel #}
   <aside
@@ -421,6 +443,7 @@
           <a href="{{ url_for('public.timeline') }}">Historia</a>
           <a href="{{ url_for('public.gallery') }}">Galería</a>
           <a href="{{ url_for('public.share_page') }}">QR</a>
+          <button type="button" class="nh-replay-intro-btn" data-replay-intro>Abrir prólogo</button>
         </div>
         {% if assets_available.cat_sleeping %}
           <img
@@ -469,6 +492,7 @@
   <script src="{{ url_for('static', filename='js/memory-form.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/music-player.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/book-navigator.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/story-intro.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/pwa.js') }}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>

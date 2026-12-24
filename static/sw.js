@@ -1,5 +1,5 @@
 /* Service Worker de Nuestra Historia — Caché de shell, recursos estáticos y fotografías */
-const CACHE_VERSION = "nh-v7";
+const CACHE_VERSION = "nh-v8";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const MEDIA_CACHE = `${CACHE_VERSION}-media`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
@@ -32,6 +32,7 @@ const PRECACHE_URLS = [
   "/static/css/components.css",
   "/static/css/pages.css",
   "/static/css/book.css",
+  "/static/css/intro.css",
   "/static/js/offline-db.js",
   "/static/js/sync-manager.js",
   "/static/js/sfx.js",
@@ -40,6 +41,7 @@ const PRECACHE_URLS = [
   "/static/js/memory-form.js",
   "/static/js/music-player.js",
   "/static/js/book-navigator.js",
+  "/static/js/story-intro.js",
   "/static/js/pwa.js",
   "/static/assets/branding/logo-symbol.png",
   "/static/assets/backgrounds/paper-main.webp",

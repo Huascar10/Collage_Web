@@ -42,6 +42,8 @@ PENDING_OR_OPTIONAL_ASSETS = {
 }
 
 ALLOWED_AUDIO_EXTENSIONS = {".mp3", ".ogg", ".wav", ".m4a", ".webm"}
+ALLOWED_PROTAGONIST_IMAGE_EXTENSIONS = (".webp", ".jpg", ".jpeg", ".png")
+PROTAGONIST_SLUGS = ("huascar", "hallima", "jalima", "melanie")
 SFX_SLOTS = ("page-flip", "camera-shutter", "letter-open")
 SFX_FILENAME_MARKERS = ("rustling-paper", "page-flip", "page_flip", "camera-shutter", "letter-open", "sfx")
 
@@ -157,3 +159,23 @@ def get_available_sfx() -> dict[str, str]:
                 found[slot] = f"/static/assets/sfx/{quote(candidate.name)}"
                 break
     return found
+
+
+def get_protagonist_photos() -> dict[str, str | None]:
+    """Comprueba si existen fotografías reales dedicadas a cada protagonista en `static/protagonists/`.
+
+    Nunca inventa ni sustituye retratos por fotografías aleatorias del álbum: si no existe un
+    archivo real (`huascar.*`, `jalima.*`, `melanie.*`), devuelve `None` para mostrar el marco
+    ilustrado artesanal del scrapbook.
+    """
+    protagonists_dir = Path(current_app.static_folder) / "protagonists"
+    result: dict[str, str | None] = {slug: None for slug in PROTAGONIST_SLUGS}
+    if not protagonists_dir.is_dir():
+        return result
+    for slug in PROTAGONIST_SLUGS:
+        for ext in ALLOWED_PROTAGONIST_IMAGE_EXTENSIONS:
+            candidate = protagonists_dir / f"{slug}{ext}"
+            if candidate.is_file() and candidate.stat().st_size > 256:
+                result[slug] = f"/static/protagonists/{quote(candidate.name)}"
+                break
+    return result

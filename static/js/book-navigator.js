@@ -519,21 +519,27 @@
     }
   }
 
-  function animateCurlMesh(mesh, direction, reverseTimeline, isSingleMobile) {
+  function animateCurlMesh(mesh, direction, reverseTimeline, isSingleMobile, customDurationMs, onProgress) {
+    const duration = typeof customDurationMs === "number" && customDurationMs > 0 ? customDurationMs : FLIP_DURATION_MS;
     return new Promise((resolve) => {
       const startTime = performance.now();
 
       function tick(now) {
-        const rawT = Math.min(1, (now - startTime) / FLIP_DURATION_MS);
+        const rawT = Math.min(1, (now - startTime) / duration);
         const progress = reverseTimeline ? 1 - rawT : rawT;
-        activeProgress = rawT;
+        if (!customDurationMs) {
+          activeProgress = rawT;
+        }
 
         applyMeshFrame(mesh, progress, direction, isSingleMobile);
+        if (typeof onProgress === "function") {
+          try { onProgress(rawT, progress); } catch {}
+        }
 
         if (rawT < 1) {
           requestAnimationFrame(tick);
         } else {
-          activeProgress = 1;
+          if (!customDurationMs) activeProgress = 1;
           resolve();
         }
       }
@@ -541,6 +547,61 @@
       applyMeshFrame(mesh, reverseTimeline ? 1 : 0, direction, isSingleMobile);
       requestAnimationFrame(tick);
     });
+  }
+
+  /**
+   * API pública para reutilizar el motor físico 3D Page-Curl anclado al lomo
+   * en secuencias cinematográficas (ej. Introducción del libro de los tres mosqueteros)
+   * sin alterar la navegación ni el estado de `navigateBook`.
+   */
+  async function runArticulatedTurn(hostContainer, options = {}) {
+    if (!hostContainer) return;
+    const {
+      blockWidth,
+      blockLeft = 0,
+      blockTop = 0,
+      leafHeight,
+      leafWidth,
+      anchorLeft,
+      direction = 1,
+      frontHtml = "",
+      backHtml = "",
+      underPaneSide = null,
+      underPaneHtml = "",
+      revealSide = direction >= 0 ? "right" : "left",
+      showSpineContact = true,
+      reverseTimeline = false,
+      isSingleMobile = false,
+      durationMs = FLIP_DURATION_MS,
+      onProgress = null,
+      onBeforeRemove = null
+    } = options;
+
+    const mesh = buildArticulatedMesh({
+      blockWidth,
+      blockLeft,
+      blockTop,
+      leafHeight,
+      leafWidth,
+      anchorLeft,
+      direction,
+      frontHtml: sanitizeSliceHtml(frontHtml),
+      backHtml: sanitizeSliceHtml(backHtml),
+      underPaneSide,
+      underPaneHtml: underPaneHtml ? sanitizeSliceHtml(underPaneHtml) : "",
+      revealSide,
+      showSpineContact
+    });
+
+    hostContainer.appendChild(mesh.overlay);
+    try {
+      await animateCurlMesh(mesh, direction, reverseTimeline, isSingleMobile, durationMs, onProgress);
+      if (typeof onBeforeRemove === "function") {
+        try { onBeforeRemove(); } catch {}
+      }
+    } finally {
+      mesh.overlay.remove();
+    }
   }
 
   function measurePaperBlockRelativeToStage(stage, paperBlock) {
@@ -821,6 +882,7 @@
     let tracking = false;
 
     function isInteractiveOrScrollTarget(target) {
+      if (document.body.classList.contains("nh-intro-active")) return true;
       if (!target || !(target instanceof Element)) return true;
       if (target.closest("input, textarea, select, button, [data-no-swipe], .modal-backdrop, .admin-table-wrap, .sound-dock")) {
         return true;
@@ -907,6 +969,8 @@
 
   window.NHBookNav = {
     navigate: navigateBook,
+    runArticulatedTurn,
+    buildEndpaperHtml,
     isFlipping: () => isFlipping,
     progress: () => activeProgress,
     mode: () => activeMode,

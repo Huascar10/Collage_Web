@@ -1,0 +1,696 @@
+{# ==========================================================================
+   NUESTRA HISTORIA — FASE 5
+   Introducción cinematográfica: El libro de los tres mosqueteros
+   - Capa inmersiva a pantalla completa integrada sin duplicar rutas ni audio
+   - Respeta el reproductor musical único (#albumPlayer en z-index 360)
+   - Utiliza únicamente recursos verificados y espacios preparados para fotos reales
+   ========================================================================== #}
+{% from "components/ornaments.html" import corner_bracket %}
+
+<div
+  id="nhIntroOverlay"
+  class="nh-intro"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="nhIntroDialogTitle"
+  data-scene="closed"
+  data-layout="spread"
+  hidden
+>
+  {# Capa atmosférica cálida: luz solar suave y partículas doradas muy sutiles #}
+  <div class="nh-intro__atmosphere" aria-hidden="true">
+    <div class="nh-intro__sunbeam"></div>
+    <div class="nh-intro__vignette"></div>
+    <div class="nh-intro__motes">
+      <span class="nh-mote nh-mote--1"></span>
+      <span class="nh-mote nh-mote--2"></span>
+      <span class="nh-mote nh-mote--3"></span>
+      <span class="nh-mote nh-mote--4"></span>
+      <span class="nh-mote nh-mote--5"></span>
+      <span class="nh-mote nh-mote--6"></span>
+      <span class="nh-mote nh-mote--7"></span>
+      <span class="nh-mote nh-mote--8"></span>
+      <span class="nh-mote nh-mote--9"></span>
+      <span class="nh-mote nh-mote--10"></span>
+    </div>
+  </div>
+
+  {# Barra superior discreta: deja libre el reproductor musical existente (top-left) #}
+  <div class="nh-intro__topbar">
+    <button
+      type="button"
+      class="nh-intro__music-hint"
+      id="nhIntroMusicHint"
+      aria-label="Abrir controles de música del álbum"
+    >
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9.5 17.5V6.8l9.5-2.3v10.7"/>
+        <path d="M9.5 10.2 19 7.9"/>
+        <circle cx="7" cy="17.8" r="2.3"/>
+        <circle cx="16.5" cy="15.5" r="2.3"/>
+      </svg>
+      <span>Música</span>
+    </button>
+    <button
+      type="button"
+      id="nhIntroSkipBtn"
+      class="nh-intro__skip"
+      aria-label="Saltar introducción e ir al álbum"
+    >
+      <span>Saltar introducción</span>
+      <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 5l5 5-5 5"/>
+      </svg>
+    </button>
+  </div>
+
+  {# ========================================================================
+     ESCENARIO CINEMATOGRÁFICO 3D DEL LIBRO FÍSICO
+     ======================================================================== #}
+  <div class="nh-intro__stage" id="nhIntroStage">
+    <div class="nh-intro__desk-shadow" id="nhIntroDeskShadow" aria-hidden="true"></div>
+
+    <div class="nh-intro__book-rig" id="nhIntroBookRig">
+      {# Cubierta trasera de tapa dura del libro cerrado/abierto #}
+      <div class="nh-book__backboard nh-book__backboard--right" aria-hidden="true"></div>
+      <div class="nh-book__backboard nh-book__backboard--left" id="nhBookLeftBoard" aria-hidden="true"></div>
+
+      {# Lomo 3D físico con nervios de encuadernación artesanal (visible en libro cerrado) #}
+      <div class="nh-book__spine-3d" id="nhBookSpine3d" aria-hidden="true">
+        <span class="nh-book__spine-band nh-book__spine-band--1"></span>
+        <span class="nh-book__spine-band nh-book__spine-band--2"></span>
+        <span class="nh-book__spine-crest">♥</span>
+        <span class="nh-book__spine-band nh-book__spine-band--3"></span>
+        <span class="nh-book__spine-band nh-book__spine-band--4"></span>
+      </div>
+
+      {# Cantos de grosor real de hojas apiladas (derecho e inferior cuando está cerrado) #}
+      <div class="nh-book__foreedge" id="nhBookForeedge" aria-hidden="true"></div>
+      <div class="nh-book__bottomedge" id="nhBookBottomedge" aria-hidden="true"></div>
+
+      {# Marcapáginas de tela rosa suave asomando bajo el libro #}
+      <div class="nh-book__ribbon-tail" aria-hidden="true"></div>
+
+      {# ====================================================================
+         BLOQUE INTERIOR DE PÁGINAS ABIERTAS (ESCENAS 3 Y 4 + MOTOR PAGE CURL)
+         ==================================================================== #}
+      <div class="nh-book__interior" id="nhIntroInterior">
+        {# Grosor de hojas visibles a izquierda y derecha una vez abierto #}
+        <span class="nh-book__open-edge nh-book__open-edge--left" aria-hidden="true"></span>
+        <span class="nh-book__open-edge nh-book__open-edge--right" aria-hidden="true"></span>
+
+        {# Superficie de papel donde se ancla el motor 3D Page-Curl #}
+        <div class="nh-book__paper" id="nhIntroBookPaper">
+          <span class="nh-book__spine-valley" aria-hidden="true"></span>
+          <div class="nh-book__open-cast-shadow" id="nhIntroOpenShadow" aria-hidden="true"></div>
+
+          {# ------------------------------------------------------------------
+             ESCENA 3: LA HISTORIA DE LOS TRES MOSQUETEROS + PROTAGONISTAS
+             ------------------------------------------------------------------ #}
+          <section
+            id="nhIntroSceneStory"
+            class="nh-spread nh-spread--story"
+            aria-label="La historia de los tres mosqueteros"
+          >
+            {# Página izquierda: relato de apertura #}
+            <div class="nh-page nh-page--left" data-intro-left>
+              {{ corner_bracket('tl') }}
+              {% if assets_available.flowers_corner %}
+                <img
+                  src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}"
+                  alt=""
+                  class="nh-page__floral-corner nh-page__floral-corner--tl"
+                  aria-hidden="true"
+                >
+              {% endif %}
+
+              <div class="nh-story-copy">
+                <div class="nh-story-kicker nh-reveal-item" data-reveal="1">
+                  <span class="nh-kicker-pill">Prólogo</span>
+                  {% if assets_available.stamp_heart %}
+                    <img
+                      src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}"
+                      alt=""
+                      class="nh-story-stamp"
+                      aria-hidden="true"
+                    >
+                  {% endif %}
+                </div>
+
+                <h2 class="nh-story-title nh-reveal-item" data-reveal="2">
+                  <span>La historia de los tres mosqueteros</span>
+                  <svg class="nh-ink-underline" viewBox="0 0 280 14" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M4 9.5 C 62 3.2, 146 11.4, 212 6.4 C 242 4.2, 260 6.8, 276 5.2" />
+                  </svg>
+                </h2>
+
+                <div class="nh-story-paragraphs">
+                  <p class="nh-story-p nh-reveal-item" data-reveal="3">
+                    «Toda gran historia comienza de alguna manera. Algunas comienzan con un encuentro inesperado, otras con una casualidad. La nuestra comenzó cuando tres personas coincidieron en el mismo camino.
+                  </p>
+
+                  <p class="nh-story-trio-line nh-reveal-item" data-reveal="4">
+                    Huáscar, Hallima y Melanie.
+                  </p>
+
+                  <p class="nh-story-p nh-reveal-item" data-reveal="5">
+                    Tres personalidades, cientos de momentos y una historia que todavía sigue escribiéndose.»
+                  </p>
+                </div>
+
+                <div class="nh-story-footer-ornament nh-reveal-item" data-reveal="6" aria-hidden="true">
+                  {% if assets_available.dotted_trail %}
+                    <img
+                      src="{{ url_for('static', filename='assets/decorations/dotted-trail.png') }}"
+                      alt=""
+                      class="nh-story-trail"
+                    >
+                  {% endif %}
+                  <img
+                    src="{{ url_for('static', filename='assets/stickers/heart-butter.png') }}"
+                    alt=""
+                    class="nh-story-mini-heart"
+                  >
+                </div>
+              </div>
+
+              <div class="nh-page__folio nh-page__folio--left" aria-hidden="true">
+                <span>Pág. I</span>
+              </div>
+            </div>
+
+            {# Página derecha: presentación progresiva de Huáscar, Hallima y Melanie #}
+            <div class="nh-page nh-page--right" data-intro-right>
+              {{ corner_bracket('tr') }}
+              <img
+                src="{{ url_for('static', filename='assets/stickers/sparkle-set.png') }}"
+                alt=""
+                class="nh-page__sparkle-tr"
+                aria-hidden="true"
+              >
+
+              <div class="nh-protagonists-wrap">
+                <div class="nh-protagonists-head nh-reveal-item" data-reveal="4">
+                  <span>Nuestros tres protagonistas</span>
+                  {% if assets_available.heart_doodle %}
+                    <img
+                      src="{{ url_for('static', filename='assets/decorations/heart-doodle.png') }}"
+                      alt=""
+                      class="nh-mini-doodle"
+                      aria-hidden="true"
+                    >
+                  {% endif %}
+                </div>
+
+                <div class="nh-protagonists-triad">
+                  {# Trazo punteado conector entre los tres mosqueteros #}
+                  <svg class="nh-triad-connector" viewBox="0 0 320 260" fill="none" aria-hidden="true">
+                    <path d="M88 92 C 138 56, 182 56, 232 92" />
+                    <path d="M98 148 C 106 184, 128 202, 152 208" />
+                    <path d="M222 148 C 214 184, 192 202, 168 208" />
+                  </svg>
+
+                  {# Protagonista 1: HUÁSCAR #}
+                  <article
+                    class="nh-protagonist nh-protagonist--huascar"
+                    data-protagonist="huascar"
+                  >
+                    <span class="nh-protagonist__tape nh-protagonist__tape--yellow" aria-hidden="true"></span>
+                    <div class="nh-protagonist__polaroid nh-protagonist__polaroid--butter">
+                      <div class="nh-protagonist__window">
+                        {% if protagonist_photos.huascar %}
+                          <img
+                            src="{{ protagonist_photos.huascar }}"
+                            alt="Fotografía de Huáscar"
+                            class="nh-protagonist__photo"
+                          >
+                        {% else %}
+                          <div class="nh-protagonist__art nh-protagonist__art--butter" aria-hidden="true">
+                            <svg class="nh-protagonist__wreath" viewBox="0 0 120 120" fill="none">
+                              <circle cx="60" cy="60" r="44" stroke-dasharray="4 4" />
+                              <circle cx="60" cy="60" r="36" stroke-opacity="0.45" />
+                            </svg>
+                            <span class="nh-protagonist__monogram">H</span>
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/star-yellow.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--tr"
+                            >
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/camera-vintage.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--bl"
+                            >
+                          </div>
+                        {% endif %}
+                      </div>
+                      <span class="nh-protagonist__frame" aria-hidden="true"></span>
+                      <div class="nh-protagonist__caption">
+                        <span class="nh-handwritten-name" data-write-name>
+                          <span class="nh-handwritten-name__text">HUÁSCAR</span>
+                          <span class="nh-handwritten-name__nib" aria-hidden="true"></span>
+                        </span>
+                        <svg class="nh-name-flourish" viewBox="0 0 130 12" fill="none" aria-hidden="true">
+                          <path d="M6 8.5 C 36 3.5, 86 9.8, 124 4.8" />
+                        </svg>
+                      </div>
+                    </div>
+                  </article>
+
+                  {# Protagonista 2: HALLIMA #}
+                  <article
+                    class="nh-protagonist nh-protagonist--jalima"
+                    data-protagonist="jalima"
+                  >
+                    <span class="nh-protagonist__tape nh-protagonist__tape--pink" aria-hidden="true"></span>
+                    <div class="nh-protagonist__polaroid nh-protagonist__polaroid--pink">
+                      <div class="nh-protagonist__window">
+                        {% if protagonist_photos.hallima or protagonist_photos.jalima %}
+                          <img
+                            src="{{ protagonist_photos.hallima or protagonist_photos.jalima }}"
+                            alt="Fotografía de Hallima"
+                            class="nh-protagonist__photo"
+                          >
+                        {% else %}
+                          <div class="nh-protagonist__art nh-protagonist__art--pink" aria-hidden="true">
+                            <svg class="nh-protagonist__wreath" viewBox="0 0 120 120" fill="none">
+                              <circle cx="60" cy="60" r="44" stroke-dasharray="4 4" />
+                              <circle cx="60" cy="60" r="36" stroke-opacity="0.45" />
+                            </svg>
+                            <span class="nh-protagonist__monogram">H</span>
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/flower-daisy.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--tr"
+                            >
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/heart-pink.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--bl"
+                            >
+                          </div>
+                        {% endif %}
+                      </div>
+                      <span class="nh-protagonist__frame" aria-hidden="true"></span>
+                      <div class="nh-protagonist__caption">
+                        <span class="nh-handwritten-name" data-write-name>
+                          <span class="nh-handwritten-name__text">HALLIMA</span>
+                          <span class="nh-handwritten-name__nib" aria-hidden="true"></span>
+                        </span>
+                        <svg class="nh-name-flourish" viewBox="0 0 130 12" fill="none" aria-hidden="true">
+                          <path d="M8 7.6 C 40 10.2, 82 3.4, 122 7.2" />
+                        </svg>
+                      </div>
+                    </div>
+                  </article>
+
+                  {# Protagonista 3: MELANIE #}
+                  <article
+                    class="nh-protagonist nh-protagonist--melanie"
+                    data-protagonist="melanie"
+                  >
+                    <span class="nh-protagonist__tape nh-protagonist__tape--sage" aria-hidden="true"></span>
+                    <div class="nh-protagonist__polaroid nh-protagonist__polaroid--classic">
+                      <div class="nh-protagonist__window">
+                        {% if protagonist_photos.melanie %}
+                          <img
+                            src="{{ protagonist_photos.melanie }}"
+                            alt="Fotografía de Melanie"
+                            class="nh-protagonist__photo"
+                          >
+                        {% else %}
+                          <div class="nh-protagonist__art nh-protagonist__art--sage" aria-hidden="true">
+                            <svg class="nh-protagonist__wreath" viewBox="0 0 120 120" fill="none">
+                              <circle cx="60" cy="60" r="44" stroke-dasharray="4 4" />
+                              <circle cx="60" cy="60" r="36" stroke-opacity="0.45" />
+                            </svg>
+                            <span class="nh-protagonist__monogram">M</span>
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--tr"
+                            >
+                            <img
+                              src="{{ url_for('static', filename='assets/stickers/leaf-sprig.png') }}"
+                              alt=""
+                              class="nh-protagonist__emblem nh-protagonist__emblem--bl"
+                            >
+                          </div>
+                        {% endif %}
+                      </div>
+                      <span class="nh-protagonist__frame" aria-hidden="true"></span>
+                      <div class="nh-protagonist__caption">
+                        <span class="nh-handwritten-name" data-write-name>
+                          <span class="nh-handwritten-name__text">MELANIE</span>
+                          <span class="nh-handwritten-name__nib" aria-hidden="true"></span>
+                        </span>
+                        <svg class="nh-name-flourish" viewBox="0 0 130 12" fill="none" aria-hidden="true">
+                          <path d="M6 6.2 C 38 9.6, 84 3.6, 124 6.6" />
+                        </svg>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <div class="nh-page__folio nh-page__folio--right">
+                <button
+                  type="button"
+                  id="nhIntroNextPageBtn"
+                  class="nh-page-turn-cue"
+                >
+                  <span>Siguiente página</span>
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4.5 10h11M11 5.5L15.5 10 11 14.5"/>
+                  </svg>
+                </button>
+                <span class="nh-folio-num" aria-hidden="true">Pág. II</span>
+              </div>
+            </div>
+          </section>
+
+          {# ------------------------------------------------------------------
+             ESCENA 4: LA INVITACIÓN A ENTRAR (ÚLTIMA PÁGINA DEL PRÓLOGO)
+             ------------------------------------------------------------------ #}
+          <section
+            id="nhIntroSceneInvitation"
+            class="nh-spread nh-spread--invitation"
+            aria-label="Invitación a entrar a Nuestra Historia"
+            hidden
+          >
+            {# Página izquierda: composición sentimental ilustrada de los tres mosqueteros #}
+            <div class="nh-page nh-page--left nh-page--keepsake" data-intro-left>
+              {{ corner_bracket('tl') }}
+              {{ corner_bracket('bl') }}
+
+              <div class="nh-keepsake-collage">
+                <img
+                  src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}"
+                  alt=""
+                  class="nh-keepsake-watermark"
+                  aria-hidden="true"
+                >
+                <div class="nh-keepsake-card">
+                  <span class="nh-keepsake-tape" aria-hidden="true"></span>
+                  <img
+                    src="{{ url_for('static', filename='assets/stickers/flower-bouquet.png') }}"
+                    alt=""
+                    class="nh-keepsake-bouquet"
+                    aria-hidden="true"
+                  >
+                  <div class="nh-keepsake-ribbon">
+                    <span>Huáscar · Hallima · Melanie</span>
+                  </div>
+                  <p class="nh-keepsake-caption">
+                    Nuestro libro de recuerdos y amistad
+                  </p>
+                </div>
+
+                {% if assets_available.stamp_flower %}
+                  <img
+                    src="{{ url_for('static', filename='assets/decorations/stamp-flower.png') }}"
+                    alt=""
+                    class="nh-keepsake-stamp"
+                    aria-hidden="true"
+                  >
+                {% endif %}
+                <img
+                  src="{{ url_for('static', filename='assets/stickers/envelope-love.png') }}"
+                  alt=""
+                  class="nh-keepsake-envelope"
+                  aria-hidden="true"
+                >
+                <img
+                  src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}"
+                  alt=""
+                  class="nh-keepsake-butterfly"
+                  aria-hidden="true"
+                >
+              </div>
+
+              <div class="nh-page__folio nh-page__folio--left">
+                <button
+                  type="button"
+                  id="nhIntroPrevPageBtn"
+                  class="nh-page-back-cue"
+                >
+                  <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15.5 10h-11M9 5.5L4.5 10 9 14.5"/>
+                  </svg>
+                  <span>Ver protagonistas</span>
+                </button>
+              </div>
+            </div>
+
+            {# Página derecha: cita final + ¿Entramos a nuestra historia? + CTA artesanal #}
+            <div class="nh-page nh-page--right nh-page--invite" data-intro-right>
+              {{ corner_bracket('tr') }}
+              {{ corner_bracket('br') }}
+              {% if assets_available.flowers_corner %}
+                <img
+                  src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}"
+                  alt=""
+                  class="nh-page__floral-corner nh-page__floral-corner--br"
+                  aria-hidden="true"
+                >
+              {% endif %}
+
+              <div class="nh-invite-inner">
+                <div class="nh-invite-emblem-row nh-inv-reveal" data-inv-reveal="1" aria-hidden="true">
+                  <img
+                    src="{{ url_for('static', filename='assets/stickers/flower-bouquet.png') }}"
+                    alt=""
+                    class="nh-invite-mobile-bouquet"
+                  >
+                  <img
+                    src="{{ url_for('static', filename='assets/stickers/heart-pink.png') }}"
+                    alt=""
+                    class="nh-invite-heart"
+                  >
+                  <img
+                    src="{{ url_for('static', filename='assets/stickers/sparkle-set.png') }}"
+                    alt=""
+                    class="nh-invite-sparkle"
+                  >
+                </div>
+
+                <blockquote class="nh-invite-quote nh-inv-reveal" data-inv-reveal="2">
+                  «Y aunque todavía quedan muchas páginas por escribir, estas son algunas de las que nunca queremos olvidar.»
+                </blockquote>
+
+                <div class="nh-invite-divider nh-inv-reveal" data-inv-reveal="3" aria-hidden="true">
+                  <svg viewBox="0 0 220 20" width="190" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                    <path d="M6 10.5 c 22 -2, 44 1.6, 66 -0.4 c 8 -0.8, 15 -0.4, 22 0.2" stroke-dasharray="4 4" opacity="0.58"/>
+                    <path d="M110 5.5 c 2 -3.1, 6.8 -2.6, 7 1.1 .2 3.5 -4 6.2 -7 8.4 -3 -2.2 -7.2 -4.9 -7 -8.4 .2 -3.7 5 -4.2 7 -1.1 Z" fill="#F7E4A1"/>
+                    <path d="M126 10.3 c 10 .8, 22 -1.4, 34 -0.3 c 18 1.5, 36 -1.3, 54 0.3" stroke-dasharray="4 4" opacity="0.58"/>
+                  </svg>
+                </div>
+
+                <p class="nh-invite-question nh-inv-reveal" data-inv-reveal="4">
+                  ¿Entramos a nuestra historia?
+                </p>
+
+                <div class="nh-invite-cta-wrap nh-inv-reveal" data-inv-reveal="5">
+                  <button
+                    type="button"
+                    id="nhIntroEnterBtn"
+                    class="nh-intro-enter-btn"
+                  >
+                    <span class="nh-intro-enter-btn__sheen" aria-hidden="true"></span>
+                    <span class="nh-intro-enter-btn__label">Abrir nuestra historia</span>
+                    <span class="nh-intro-enter-btn__arrow" aria-hidden="true">→</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  id="nhIntroPrevPageBtnMobile"
+                  class="nh-page-back-cue nh-page-back-cue--mobile"
+                >
+                  ← Ver protagonistas
+                </button>
+              </div>
+
+              <div class="nh-page__folio nh-page__folio--right" aria-hidden="true">
+                <span class="nh-folio-num">Pág. IV</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {# ====================================================================
+         ESCENA 1 Y 2: PORTADA FRONTAL DE TAPA DURA ARTICULADA AL LOMO
+         ==================================================================== #}
+      <div
+        class="nh-book__cover-hinge"
+        id="nhIntroCoverHinge"
+        role="button"
+        tabindex="0"
+        aria-label="Abrir el libro Nuestra Historia"
+      >
+        {# Cara exterior: portada física del libro cerrado #}
+        <div class="nh-cover-face nh-cover-face--front">
+          <span class="nh-cover__cloth-hinge" aria-hidden="true"></span>
+          <span class="nh-cover__stitch-frame" aria-hidden="true"></span>
+
+          {# Decoraciones botánicas, cintas washi y corazones integrados en la cubierta #}
+          {% if assets_available.flowers_corner %}
+            <img
+              src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}"
+              alt=""
+              class="nh-cover__flowers nh-cover__flowers--tl"
+              aria-hidden="true"
+            >
+            <img
+              src="{{ url_for('static', filename='assets/decorations/flowers-corner.png') }}"
+              alt=""
+              class="nh-cover__flowers nh-cover__flowers--br"
+              aria-hidden="true"
+            >
+          {% endif %}
+          {% if assets_available.washi_pink %}
+            <img
+              src="{{ url_for('static', filename='assets/decorations/washi-tape-pink.png') }}"
+              alt=""
+              class="nh-cover__tape nh-cover__tape--tr"
+              aria-hidden="true"
+            >
+          {% endif %}
+          {% if assets_available.washi_sage %}
+            <img
+              src="{{ url_for('static', filename='assets/decorations/washi-tape-sage.png') }}"
+              alt=""
+              class="nh-cover__tape nh-cover__tape--bl"
+              aria-hidden="true"
+            >
+          {% endif %}
+          {% if assets_available.stamp_heart %}
+            <img
+              src="{{ url_for('static', filename='assets/decorations/stamp-heart.png') }}"
+              alt=""
+              class="nh-cover__stamp"
+              aria-hidden="true"
+            >
+          {% endif %}
+          <img
+            src="{{ url_for('static', filename='assets/stickers/butterfly-yellow.png') }}"
+            alt=""
+            class="nh-cover__butterfly"
+            aria-hidden="true"
+          >
+          <img
+            src="{{ url_for('static', filename='assets/stickers/heart-pink.png') }}"
+            alt=""
+            class="nh-cover__mini-heart nh-cover__mini-heart--1"
+            aria-hidden="true"
+          >
+          <img
+            src="{{ url_for('static', filename='assets/stickers/heart-butter.png') }}"
+            alt=""
+            class="nh-cover__mini-heart nh-cover__mini-heart--2"
+            aria-hidden="true"
+          >
+          {% if assets_available.tiny_sparkles %}
+            <img
+              src="{{ url_for('static', filename='assets/decorations/tiny-sparkles.png') }}"
+              alt=""
+              class="nh-cover__sparkles"
+              aria-hidden="true"
+            >
+          {% endif %}
+
+          {# Composición tipográfica integrada en relieve sobre la portada artesanal #}
+          <div class="nh-cover__content">
+            <div class="nh-cover__medallion">
+              <img
+                src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}"
+                alt=""
+                class="nh-cover__emblem"
+              >
+            </div>
+
+            <div class="nh-cover__plate">
+              <h2 id="nhIntroDialogTitle" class="nh-cover__title">Nuestra Historia</h2>
+
+              <svg class="nh-cover__rule" viewBox="0 0 220 18" width="180" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+                <path d="M10 9.5 C 46 6.8, 72 11, 94 9" opacity="0.65"/>
+                <path d="M110 5.5 c 1.8 -2.8, 6 -2.2, 6.2 1 .2 3.1 -3.6 5.5 -6.2 7.4 -2.6 -1.9 -6.4 -4.3 -6.2 -7.4 .2 -3.2 4.4 -3.8 6.2 -1 Z" fill="#F8D7DA"/>
+                <path d="M126 9 C 148 11, 174 6.8, 210 9.5" opacity="0.65"/>
+              </svg>
+
+              <p class="nh-cover__subtitle">
+                <em>Protagonizada por<br><span class="nh-cover__names">Huáscar, Hallima y Melanie.</span></em>
+              </p>
+            </div>
+          </div>
+
+          <div class="nh-cover__sheen" aria-hidden="true"></div>
+          <div class="nh-cover__dynamic-shade" id="nhIntroCoverFrontShade" aria-hidden="true"></div>
+        </div>
+
+        {# Cara interior (guarda artesanal visible al abrir la tapa hacia la izquierda) #}
+        <div class="nh-cover-face nh-cover-face--back" aria-hidden="true">
+          <div class="nh-cover-endpaper">
+            <img
+              src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}"
+              alt=""
+              class="nh-cover-endpaper__logo"
+            >
+            <p class="nh-cover-endpaper__exlibris">Ex Libris</p>
+            <p class="nh-cover-endpaper__names">Huáscar · Hallima · Melanie</p>
+          </div>
+          <div class="nh-cover__dynamic-shade" id="nhIntroCoverBackShade" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Pie discreto con indicador de escena y susurro de interacción #}
+  <div class="nh-intro__footer">
+    <p id="nhIntroHintText" class="nh-intro__hint">Toca el libro para abrirlo…</p>
+    <div class="nh-intro__dots" aria-hidden="true">
+      <span class="nh-intro__dot is-active" data-intro-dot="1"></span>
+      <span class="nh-intro__dot" data-intro-dot="2"></span>
+      <span class="nh-intro__dot" data-intro-dot="3"></span>
+    </div>
+  </div>
+
+  {# ========================================================================
+     VERSIÓN ACCESIBLE ABREVIADA PARA prefers-reduced-motion: reduce
+     ======================================================================== #}
+  <div class="nh-intro__reduced" id="nhIntroReduced">
+    <div class="nh-reduced-card">
+      <img
+        src="{{ url_for('static', filename='assets/branding/logo-symbol.png') }}"
+        alt=""
+        class="nh-reduced-card__emblem"
+      >
+      <p class="nh-reduced-card__kicker">El libro de los tres mosqueteros</p>
+      <h2 class="nh-reduced-card__title">Nuestra Historia</h2>
+      <p class="nh-reduced-card__sub"><em>Protagonizada por Huáscar, Hallima y Melanie.</em></p>
+
+      <p class="nh-reduced-card__story">
+        «Toda gran historia comienza de alguna manera. Algunas comienzan con un encuentro inesperado, otras con una casualidad. La nuestra comenzó cuando tres personas coincidieron en el mismo camino. Tres personalidades, cientos de momentos y una historia que todavía sigue escribiéndose.»
+      </p>
+
+      <div class="nh-reduced-trio">
+        <span class="nh-reduced-pill nh-reduced-pill--butter">HUÁSCAR</span>
+        <span class="nh-reduced-pill nh-reduced-pill--pink">HALLIMA</span>
+        <span class="nh-reduced-pill nh-reduced-pill--sage">MELANIE</span>
+      </div>
+
+      <p class="nh-reduced-card__quote">
+        «Y aunque todavía quedan muchas páginas por escribir, estas son algunas de las que nunca queremos olvidar.»
+      </p>
+      <p class="nh-reduced-card__question">¿Entramos a nuestra historia?</p>
+
+      <div class="nh-reduced-actions">
+        <button type="button" id="nhIntroReducedEnterBtn" class="nh-intro-enter-btn">
+          <span class="nh-intro-enter-btn__label">Abrir nuestra historia</span>
+          <span class="nh-intro-enter-btn__arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

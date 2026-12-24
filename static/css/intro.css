@@ -1,0 +1,2525 @@
+/* ==========================================================================
+   NUESTRA HISTORIA — FASE 5
+   INTRODUCCIÓN CINEMATOGRÁFICA: EL LIBRO DE LOS TRES MOSQUETEROS
+   - Libro físico 3D cerrado con lomo, grosor de hojas, sombras e iluminación cálida
+   - Apertura por capas anclada al lomo + integración con el motor Page-Curl
+   - Escena 3: Prólogo + composición Polaroid progresiva + escritura manuscrita
+   - Escena 4: Invitación artesanal + transición cinematográfica sin recarga
+   - Responsive prioritario Android (vertical, horizontal y pantallas compactas)
+   ========================================================================== */
+
+/* Estado previo al pintado (evita destello de la web y barra de scroll antes del libro cerrado) */
+html.nh-intro-pending,
+html.nh-intro-active,
+html.nh-intro-pending body,
+html.nh-intro-active body {
+  overflow: hidden !important;
+}
+
+html.nh-intro-pending #nhIntroOverlay {
+  display: flex !important;
+  opacity: 1;
+}
+
+body.nh-intro-active .site-header,
+body.nh-intro-active .site-main,
+body.nh-intro-active .site-footer,
+body.nh-intro-active .mobile-bottom-nav {
+  transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1), opacity 820ms ease, filter 820ms ease;
+}
+
+body.nh-intro-active:not(.nh-intro-revealing) .site-main {
+  transform: scale(0.985);
+}
+
+body.nh-intro-revealing .site-main {
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   CONTENEDOR PRINCIPAL DE PANTALLA COMPLETA (z-index 340, debajo de #albumPlayer 360)
+   ========================================================================== */
+.nh-intro {
+  --ib-page-w: clamp(320px, 37vw, 438px);
+  --ib-page-h: clamp(445px, 68dvh, 570px);
+  --ib-depth: 28px;
+
+  position: fixed;
+  inset: 0;
+  z-index: 340;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top, 12px)) 16px max(12px, env(safe-area-inset-bottom, 12px));
+  overflow: hidden;
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 50% 44%, rgba(255, 252, 239, 0.62) 0%, rgba(254, 244, 205, 0.25) 48%, rgba(121, 86, 56, 0.14) 100%),
+    linear-gradient(180deg, #FEF6D7 0%, var(--color-cream) 55%, #F7E5B0 100%);
+  opacity: 1;
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.has-asset-bg-paper-main .nh-intro {
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 250, 230, 0.18) 0%, rgba(121, 86, 56, 0.14) 100%),
+    var(--background-paper);
+  background-size: cover, cover;
+  background-position: center center, center center;
+  background-repeat: no-repeat;
+}
+
+@media (max-width: 760px) and (orientation: portrait), (max-width: 580px) {
+  html.has-asset-bg-paper-main-mobile .nh-intro {
+    background-image:
+      radial-gradient(circle at 50% 45%, rgba(255, 250, 230, 0.14) 0%, rgba(121, 86, 56, 0.14) 100%),
+      var(--background-paper-mobile);
+    background-size: cover, cover;
+    background-position: center center, center top;
+  }
+}
+
+.nh-intro.is-exiting {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+
+.nh-intro.is-skipping {
+  opacity: 0;
+  transition: opacity 380ms ease;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   CAPA ATMOSFÉRICA: LUZ CÁLIDA, VIÑETA DE MESA Y DESTELLOS MUY SUTILES
+   ========================================================================== */
+.nh-intro__atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.nh-intro__sunbeam {
+  position: absolute;
+  inset: -18% -10%;
+  background:
+    radial-gradient(ellipse 56% 48% at 32% 24%, rgba(255, 248, 214, 0.48) 0%, rgba(247, 228, 161, 0.14) 48%, transparent 74%),
+    radial-gradient(ellipse 46% 42% at 68% 66%, rgba(248, 215, 218, 0.18) 0%, transparent 68%);
+  animation: nhSunBreathe 9s ease-in-out infinite alternate;
+}
+
+@keyframes nhSunBreathe {
+  0% { opacity: 0.78; transform: scale(1) translate3d(0, 0, 0); }
+  100% { opacity: 1; transform: scale(1.04) translate3d(1.5%, -1%, 0); }
+}
+
+.nh-intro__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 74% 72% at 50% 50%,
+    transparent 45%,
+    rgba(105, 72, 43, 0.14) 80%,
+    rgba(82, 54, 30, 0.28) 100%
+  );
+}
+
+html.has-asset-tex-paper-grain .nh-intro__atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--texture-paper-grain);
+  background-size: 480px auto;
+  mix-blend-mode: multiply;
+  opacity: 0.15;
+}
+
+/* Partículas doradas muy sutiles (polvo de luz cálida en un cuarto soleado) */
+.nh-intro__motes {
+  position: absolute;
+  inset: 0;
+}
+
+.nh-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 224, 0.95) 0%, rgba(239, 213, 128, 0.55) 48%, transparent 72%);
+  opacity: 0;
+  animation: nhMoteDrift var(--mote-dur, 11s) ease-in-out var(--mote-delay, 0s) infinite;
+}
+
+.nh-mote--1  { width: 7px;  height: 7px;  left: 14%; top: 76%; --mote-dur: 12s;  --mote-delay: 0s;    }
+.nh-mote--2  { width: 5px;  height: 5px;  left: 24%; top: 82%; --mote-dur: 10s;  --mote-delay: 2.1s;  }
+.nh-mote--3  { width: 8px;  height: 8px;  left: 36%; top: 72%; --mote-dur: 13.5s;--mote-delay: 1.2s;  }
+.nh-mote--4  { width: 5px;  height: 5px;  left: 64%; top: 78%; --mote-dur: 11.5s;--mote-delay: 3.4s;  }
+.nh-mote--5  { width: 9px;  height: 9px;  left: 78%; top: 70%; --mote-dur: 14s;  --mote-delay: 0.8s;  }
+.nh-mote--6  { width: 6px;  height: 6px;  left: 86%; top: 62%; --mote-dur: 10.5s;--mote-delay: 4.5s;  }
+.nh-mote--7  { width: 5px;  height: 5px;  left: 19%; top: 44%; --mote-dur: 12.5s;--mote-delay: 5.2s;  }
+.nh-mote--8  { width: 7px;  height: 7px;  left: 72%; top: 38%; --mote-dur: 11s;  --mote-delay: 2.8s;  }
+.nh-mote--9  { width: 4px;  height: 4px;  left: 48%; top: 86%; --mote-dur: 9.5s; --mote-delay: 1.8s;  }
+.nh-mote--10 { width: 6px;  height: 6px;  left: 58%; top: 26%; --mote-dur: 13s;  --mote-delay: 3.9s;  }
+
+@keyframes nhMoteDrift {
+  0%   { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.7); }
+  22%  { opacity: 0.46; }
+  55%  { opacity: 0.32; transform: translate3d(14px, -38px, 0) scale(1.06); }
+  82%  { opacity: 0.40; }
+  100% { opacity: 0; transform: translate3d(-8px, -84px, 0) scale(0.75); }
+}
+
+/* ==========================================================================
+   BARRA SUPERIOR DISCRETA (MÚSICA A LA IZQUIERDA + SALTAR A LA DERECHA)
+   ========================================================================== */
+.nh-intro__topbar {
+  position: relative;
+  z-index: 25;
+  width: 100%;
+  max-width: 1180px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-left: 56px; /* Deja despejado #albumPlayer fijo arriba a la izquierda */
+  min-height: 44px;
+}
+
+.nh-intro__music-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 34px;
+  padding: 0.22rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1.2px dashed rgba(121, 86, 56, 0.30);
+  background-color: rgba(255, 252, 239, 0.78);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-hand);
+  font-size: 0.9rem;
+  color: var(--color-brown);
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(91, 62, 38, 0.08);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.nh-intro__music-hint:hover {
+  background-color: rgba(254, 244, 205, 0.96);
+  border-color: var(--color-brown);
+  color: var(--color-brown-deep);
+}
+
+.nh-intro__skip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 40px;
+  padding: 0.35rem 0.92rem;
+  border-radius: var(--radius-pill);
+  border: 1.4px dashed rgba(121, 86, 56, 0.34);
+  background-color: rgba(255, 252, 239, 0.76);
+  backdrop-filter: blur(6px);
+  color: var(--color-brown);
+  font-family: var(--font-hand);
+  font-size: 0.96rem;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(91, 62, 38, 0.08);
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, border-color 180ms ease;
+}
+
+.nh-intro__skip:hover {
+  background-color: rgba(254, 244, 205, 0.96);
+  border-color: var(--color-brown);
+  color: var(--color-brown-deep);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   ESCENARIO 3D Y CHASIS FÍSICO DEL LIBRO
+   ========================================================================== */
+.nh-intro__stage {
+  position: relative;
+  z-index: 12;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 2400px;
+  perspective-origin: 50% 47%;
+  overflow: visible;
+}
+
+/* Sombra dinámica proyectada sobre la mesa debajo del libro */
+.nh-intro__desk-shadow {
+  position: absolute;
+  width: var(--ib-page-w);
+  height: calc(var(--ib-page-h) * 0.92);
+  border-radius: 28px;
+  background: radial-gradient(
+    ellipse 54% 50% at 50% 54%,
+    rgba(72, 48, 28, 0.36) 0%,
+    rgba(91, 62, 38, 0.20) 52%,
+    transparent 82%
+  );
+  filter: blur(22px);
+  transform: translate3d(8px, 26px, -60px) scale(1.06);
+  pointer-events: none;
+  z-index: 1;
+  transition: width 900ms var(--ease-soft), transform 900ms var(--ease-soft), opacity 700ms ease;
+}
+
+.nh-intro[data-layout="spread"][data-scene="opening"] .nh-intro__desk-shadow,
+.nh-intro[data-layout="spread"][data-scene="story"] .nh-intro__desk-shadow,
+.nh-intro[data-layout="spread"][data-scene="invitation"] .nh-intro__desk-shadow {
+  width: calc(var(--ib-page-w) * 1.98);
+  transform: translate3d(0, 26px, -60px) scale(1.04);
+}
+
+/* Conjunto 3D principal del libro (en modo spread mide 2× ancho de página; el lomo está en 50%) */
+.nh-intro__book-rig {
+  position: relative;
+  width: calc(var(--ib-page-w) * 2);
+  height: var(--ib-page-h);
+  transform-style: preserve-3d;
+  z-index: 4;
+  will-change: transform;
+  /* Posición cerrada inicial: ligera perspectiva que revela el lomo izquierdo, el grosor inferior y el volumen físico */
+  transform: translateX(calc(var(--ib-page-w) * -0.5)) rotateX(6.5deg) rotateY(12.5deg) rotateZ(-0.9deg);
+}
+
+.nh-intro[data-scene="closed"] .nh-intro__book-rig {
+  animation: nhClosedBookEntrance 1050ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nhClosedBookEntrance {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--ib-page-w) * -0.5)) translateY(22px) rotateX(11deg) rotateY(18deg) rotateZ(-2deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(calc(var(--ib-page-w) * -0.5)) translateY(0) rotateX(6.5deg) rotateY(12.5deg) rotateZ(-0.9deg) scale(1);
+  }
+}
+
+/* Tapas traseras de encuadernación dura (volumen físico) */
+.nh-book__backboard {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  background: linear-gradient(135deg, #BD976E 0%, #A98159 48%, #8F6844 100%);
+  border: 1.5px solid rgba(91, 62, 38, 0.52);
+  pointer-events: none;
+}
+
+.nh-book__backboard--right {
+  left: 50%;
+  width: calc(50% + 5px);
+  border-radius: 4px 18px 18px 4px;
+  transform: translateZ(calc(var(--ib-depth) * -1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 239, 0.28),
+    10px 18px 34px rgba(68, 44, 24, 0.28),
+    3px 6px 12px rgba(68, 44, 24, 0.16);
+}
+
+.nh-book__backboard--left {
+  left: -5px;
+  width: calc(50% + 5px);
+  border-radius: 18px 4px 4px 18px;
+  transform: translateZ(-5px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 239, 0.28),
+    -8px 18px 34px rgba(68, 44, 24, 0.22);
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.nh-intro[data-scene="story"] .nh-intro__book-rig,
+.nh-intro[data-scene="invitation"] .nh-intro__book-rig,
+.nh-intro[data-scene="story"] .nh-book__interior,
+.nh-intro[data-scene="invitation"] .nh-book__interior,
+.nh-intro[data-scene="story"] .nh-book__paper,
+.nh-intro[data-scene="invitation"] .nh-book__paper {
+  transform-style: flat;
+}
+
+.nh-intro[data-scene="story"].is-turning .nh-intro__book-rig,
+.nh-intro[data-scene="invitation"].is-turning .nh-intro__book-rig,
+.nh-intro[data-scene="story"].is-turning .nh-book__interior,
+.nh-intro[data-scene="invitation"].is-turning .nh-book__interior,
+.nh-intro[data-scene="story"].is-turning .nh-book__paper,
+.nh-intro[data-scene="invitation"].is-turning .nh-book__paper,
+.nh-intro[data-scene="exiting"] .nh-intro__book-rig,
+.nh-intro[data-scene="exiting"] .nh-book__interior,
+.nh-intro[data-scene="exiting"] .nh-book__paper {
+  transform-style: preserve-3d;
+}
+
+.nh-intro[data-scene="story"] .nh-book__backboard--right,
+.nh-intro[data-scene="invitation"] .nh-book__backboard--right {
+  transform: translateZ(-5px);
+  transition: transform 520ms var(--ease-soft);
+}
+
+.nh-intro[data-scene="story"] .nh-book__backboard--left,
+.nh-intro[data-scene="invitation"] .nh-book__backboard--left {
+  opacity: 1;
+}
+
+/* Lomo físico 3D (visible a la izquierda de la portada cuando el libro está cerrado) */
+.nh-book__spine-3d {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: 50%;
+  width: var(--ib-depth);
+  transform-origin: left center;
+  transform: rotateY(90deg) translateZ(0px);
+  background: linear-gradient(
+    90deg,
+    #7B5535 0%,
+    #9C724C 24%,
+    #B68D65 50%,
+    #956C47 78%,
+    #6F4B2D 100%
+  );
+  border-top: 1.5px solid rgba(91, 62, 38, 0.52);
+  border-bottom: 1.5px solid rgba(91, 62, 38, 0.52);
+  border-radius: 4px;
+  box-shadow: inset 0 0 10px rgba(58, 36, 18, 0.34);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.nh-book__spine-band {
+  width: 82%;
+  height: 4px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(247, 228, 161, 0.62) 0%, rgba(105, 72, 43, 0.45) 100%);
+  box-shadow: 0 1px 2px rgba(58, 36, 18, 0.32);
+}
+
+.nh-book__spine-crest {
+  font-size: 0.72rem;
+  color: rgba(254, 244, 205, 0.78);
+  text-shadow: 0 1px 2px rgba(58, 36, 18, 0.42);
+}
+
+/* Canto derecho de hojas apiladas (grosor real del bloque de papel cerrado) */
+.nh-book__foreedge {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: 3px;
+  width: var(--ib-depth);
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+  background:
+    linear-gradient(180deg, rgba(121, 86, 56, 0.16) 0%, transparent 10%, transparent 90%, rgba(121, 86, 56, 0.18) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #FFFCEF 0px,
+      #FFFCEF 1.5px,
+      rgba(138, 102, 68, 0.26) 1.5px,
+      rgba(138, 102, 68, 0.26) 2.3px,
+      #F6E8C2 2.3px,
+      #F6E8C2 3.8px
+    );
+  border-top: 1px solid rgba(121, 86, 56, 0.25);
+  border-bottom: 1px solid rgba(121, 86, 56, 0.25);
+  box-shadow: inset 0 0 8px rgba(91, 62, 38, 0.16);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Canto inferior de hojas apiladas (grosor real visible bajo la cubierta) */
+.nh-book__bottomedge {
+  position: absolute;
+  left: calc(50% + 4px);
+  right: 4px;
+  bottom: 2px;
+  height: var(--ib-depth);
+  transform-origin: center bottom;
+  transform: rotateX(90deg);
+  background:
+    linear-gradient(90deg, rgba(91, 62, 38, 0.26) 0%, transparent 12%, transparent 92%, rgba(91, 62, 38, 0.16) 100%),
+    repeating-linear-gradient(
+      180deg,
+      #FFFCEF 0px,
+      #FFFCEF 1.5px,
+      rgba(138, 102, 68, 0.26) 1.5px,
+      rgba(138, 102, 68, 0.26) 2.3px,
+      #F5E6BC 2.3px,
+      #F5E6BC 3.8px
+    );
+  box-shadow: inset 0 0 8px rgba(91, 62, 38, 0.18);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nh-intro[data-scene="story"] .nh-book__spine-3d,
+.nh-intro[data-scene="invitation"] .nh-book__spine-3d,
+.nh-intro[data-scene="story"] .nh-book__foreedge,
+.nh-intro[data-scene="invitation"] .nh-book__foreedge,
+.nh-intro[data-scene="story"] .nh-book__bottomedge,
+.nh-intro[data-scene="invitation"] .nh-book__bottomedge {
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+/* Cinta marcapáginas de raso rosa asomando delicadamente por debajo */
+.nh-book__ribbon-tail {
+  position: absolute;
+  left: calc(50% + 54px);
+  bottom: -24px;
+  width: 22px;
+  height: 36px;
+  transform: translateZ(-12px) rotate(-3deg);
+  background: linear-gradient(180deg, #E2ADB5 0%, var(--color-pink) 55%, #EAB8C0 100%);
+  border: 1px solid rgba(121, 86, 56, 0.34);
+  border-top: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 5px 10px rgba(91, 62, 38, 0.18);
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 420ms ease, transform 520ms ease;
+}
+
+.nh-intro[data-scene="story"] .nh-book__ribbon-tail,
+.nh-intro[data-scene="invitation"] .nh-book__ribbon-tail {
+  left: calc(50% + 14px);
+  bottom: -20px;
+  transform: translateZ(-3px) rotate(1.5deg);
+}
+
+/* ==========================================================================
+   ESCENA 1: PORTADA FRONTAL ARTESANAL ARTICULADA AL LOMO
+   ========================================================================== */
+.nh-book__cover-hinge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg) translateZ(1.5px);
+  z-index: 30;
+  cursor: pointer;
+  outline: none;
+  will-change: transform;
+}
+
+.nh-book__cover-hinge:focus-visible .nh-cover-face--front {
+  box-shadow:
+    0 0 0 4px var(--color-gold),
+    inset 8px 0 18px rgba(91, 62, 38, 0.20),
+    0 18px 36px rgba(72, 48, 28, 0.24);
+}
+
+.nh-intro:not([data-scene="closed"]) .nh-book__cover-hinge {
+  cursor: default;
+  pointer-events: none;
+}
+
+.nh-intro[data-scene="story"] .nh-book__cover-hinge,
+.nh-intro[data-scene="invitation"] .nh-book__cover-hinge {
+  visibility: hidden;
+}
+
+.nh-cover-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.nh-cover-face--front {
+  /* Bordes y esquinas ligeramente imperfectos de libro artesanal */
+  border-radius: 5px 19px 17px 5px / 5px 17px 20px 5px;
+  background-color: #FAF0CA;
+  background-image:
+    radial-gradient(ellipse 78% 72% at 38% 30%, rgba(255, 252, 239, 0.72) 0%, rgba(254, 244, 205, 0.36) 54%, rgba(239, 213, 128, 0.24) 100%),
+    linear-gradient(145deg, #FEF6D8 0%, #F7E4A1 58%, #EFD580 100%);
+  border: 2px solid rgba(121, 86, 56, 0.48);
+  border-left: 3px solid rgba(91, 62, 38, 0.56);
+  box-shadow:
+    inset 12px 0 22px rgba(91, 62, 38, 0.18),
+    inset -2px -2px 8px rgba(121, 86, 56, 0.14),
+    inset 0 1.5px 0 rgba(255, 252, 239, 0.78),
+    3px 2px 0 -0.5px #FDF7E2,
+    3px 2px 0 0.5px rgba(121, 86, 56, 0.24),
+    6px 4px 0 -0.5px #F6E9C4,
+    6px 4px 0 0.5px rgba(121, 86, 56, 0.22),
+    9px 6px 0 -0.5px #B69068,
+    0 18px 38px rgba(72, 48, 28, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.3rem, 3vw, 2rem) clamp(1.1rem, 2.5vw, 1.8rem) clamp(1.3rem, 3vw, 2rem) clamp(1.9rem, 3.6vw, 2.5rem);
+}
+
+html.has-asset-bg-paper-butter .nh-cover-face--front {
+  background-image:
+    radial-gradient(ellipse 74% 68% at 36% 28%, rgba(255, 252, 239, 0.56) 0%, rgba(254, 244, 205, 0.26) 55%, rgba(235, 202, 114, 0.24) 100%),
+    var(--background-butter);
+  background-size: auto, cover;
+  background-position: center, center;
+}
+
+/* Textura fina de papel artesanal sobre la portada */
+html.has-asset-tex-paper-grain .nh-cover-face--front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--texture-paper-grain);
+  background-size: 360px auto;
+  mix-blend-mode: multiply;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Surco de bisagra de tela cosida junto al lomo */
+.nh-cover__cloth-hinge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  background: linear-gradient(
+    90deg,
+    rgba(121, 86, 56, 0.34) 0%,
+    rgba(166, 126, 86, 0.26) 56%,
+    rgba(82, 54, 30, 0.24) 76%,
+    rgba(255, 252, 239, 0.36) 86%,
+    transparent 100%
+  );
+  border-right: 1px dashed rgba(121, 86, 56, 0.32);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Marco cosido artesanal interior */
+.nh-cover__stitch-frame {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  bottom: 15px;
+  left: 32px;
+  border: 1.5px dashed rgba(121, 86, 56, 0.34);
+  border-radius: 8px 13px 11px 9px;
+  box-shadow: inset 0 0 0 4px rgba(255, 252, 239, 0.26);
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Decoraciones florales, cintas washi y corazones en la portada */
+.nh-cover__flowers {
+  position: absolute;
+  width: clamp(114px, 38%, 168px);
+  height: auto;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.95;
+  filter: drop-shadow(0 3px 6px rgba(121, 86, 56, 0.14));
+}
+
+.nh-cover__flowers--tl {
+  top: 8px;
+  left: 24px;
+}
+
+.nh-cover__flowers--br {
+  bottom: 8px;
+  right: 8px;
+  transform: rotate(180deg);
+}
+
+.nh-cover__tape {
+  position: absolute;
+  width: clamp(78px, 26%, 112px);
+  height: auto;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.84;
+  filter: drop-shadow(0 2px 4px rgba(121, 86, 56, 0.14));
+}
+
+.nh-cover__tape--tr {
+  top: 18px;
+  right: -12px;
+  transform: rotate(34deg);
+}
+
+.nh-cover__tape--bl {
+  bottom: 22px;
+  left: 14px;
+  transform: rotate(32deg);
+}
+
+.nh-cover__stamp {
+  position: absolute;
+  top: 26px;
+  right: 24px;
+  width: clamp(48px, 15%, 64px);
+  transform: rotate(8deg);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0.88;
+  filter: drop-shadow(0 2px 5px rgba(121, 86, 56, 0.16));
+}
+
+.nh-cover__butterfly {
+  position: absolute;
+  top: 22%;
+  right: 12%;
+  width: clamp(34px, 10%, 44px);
+  transform: rotate(-14deg);
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.9;
+  filter: drop-shadow(0 3px 5px rgba(121, 86, 56, 0.14));
+  animation: nhButterflyFloat 5.4s ease-in-out infinite alternate;
+}
+
+@keyframes nhButterflyFloat {
+  0%   { transform: rotate(-14deg) translateY(0); }
+  100% { transform: rotate(-9deg) translateY(-4px); }
+}
+
+.nh-cover__mini-heart {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  opacity: 0.88;
+  filter: drop-shadow(0 2px 4px rgba(121, 86, 56, 0.14));
+}
+
+.nh-cover__mini-heart--1 {
+  bottom: 20%;
+  left: 14%;
+  width: clamp(22px, 6.5%, 28px);
+  transform: rotate(-14deg);
+}
+
+.nh-cover__mini-heart--2 {
+  bottom: 13%;
+  left: 23%;
+  width: clamp(18px, 5.2%, 23px);
+  transform: rotate(12deg);
+}
+
+.nh-cover__sparkles {
+  position: absolute;
+  top: 43%;
+  left: 12%;
+  width: clamp(26px, 8%, 34px);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Bloque central tipográfico integrado en la cubierta */
+.nh-cover__content {
+  position: relative;
+  z-index: 7;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(0.45rem, 1.3vh, 0.85rem);
+}
+
+.nh-cover__medallion {
+  width: clamp(82px, 24%, 112px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 252, 239, 0.82) 0%, rgba(254, 244, 205, 0.42) 72%, transparent 100%);
+  border: 1.4px solid rgba(121, 86, 56, 0.22);
+  box-shadow:
+    inset 0 2px 6px rgba(255, 252, 239, 0.85),
+    0 5px 14px rgba(121, 86, 56, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.nh-cover__emblem {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(121, 86, 56, 0.14));
+}
+
+.nh-cover__plate {
+  width: min(92%, 310px);
+  padding: clamp(0.7rem, 1.8vh, 1.05rem) clamp(0.75rem, 2vw, 1.15rem);
+  background: linear-gradient(180deg, rgba(255, 252, 239, 0.84) 0%, rgba(254, 246, 216, 0.78) 100%);
+  border: 1.4px solid rgba(121, 86, 56, 0.28);
+  border-radius: 14px 17px 15px 13px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 252, 239, 0.9),
+    0 6px 16px rgba(121, 86, 56, 0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nh-cover__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: clamp(2.15rem, 4.4vw, 3.2rem);
+  font-weight: 700;
+  line-height: 0.98;
+  color: var(--color-brown-deep);
+  text-shadow: 0 1px 0 rgba(255, 252, 239, 0.85);
+}
+
+.nh-cover__rule {
+  margin: 0.3rem 0 0.35rem;
+  color: var(--color-brown);
+  max-width: 82%;
+}
+
+.nh-cover__subtitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 1.32vw, 0.96rem);
+  line-height: 1.44;
+  color: var(--color-brown);
+}
+
+.nh-cover__subtitle em {
+  font-style: italic;
+}
+
+.nh-cover__names {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-brown-deep);
+}
+
+/* Brillo cálido diagonal que acaricia la textura de la cubierta */
+.nh-cover__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(255, 252, 239, 0.28) 46%,
+    rgba(255, 248, 214, 0.12) 56%,
+    transparent 74%
+  );
+  transform: translateX(-35%);
+  pointer-events: none;
+  z-index: 9;
+  animation: nhCoverSheen 6.5s ease-in-out infinite alternate;
+}
+
+@keyframes nhCoverSheen {
+  0%   { transform: translateX(-32%); opacity: 0.45; }
+  100% { transform: translateX(28%); opacity: 0.85; }
+}
+
+.nh-cover__dynamic-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background: transparent;
+}
+
+/* Cara interior de la tapa dura (guarda artesanal visible al abrirla) */
+.nh-cover-face--back {
+  transform: rotateY(180deg);
+  border-radius: 19px 5px 5px 17px;
+  background-color: #FAF0D1;
+  background-image:
+    linear-gradient(270deg, rgba(91, 62, 38, 0.22) 0%, rgba(121, 86, 56, 0.05) 26px, transparent 58px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgba(121, 86, 56, 0.07) 31px 32px);
+  border: 2px solid rgba(121, 86, 56, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.nh-cover-endpaper {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  opacity: 0.66;
+}
+
+.nh-cover-endpaper__logo {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.nh-cover-endpaper__exlibris {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--color-brown);
+}
+
+.nh-cover-endpaper__names {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.96rem;
+  color: var(--color-brown-muted);
+}
+
+/* ==========================================================================
+   BLOQUE INTERIOR DE HOJAS ABIERTAS (DOBLE PÁGINA CON LOMO EN VALLE)
+   ========================================================================== */
+.nh-book__interior {
+  position: absolute;
+  inset: 2px 4px 4px 4px;
+  z-index: 10;
+  transform-style: preserve-3d;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+/* Al comenzar la apertura o en escenas 3 y 4 el interior ya está visible y activo */
+.nh-intro[data-scene="opening"] .nh-book__interior,
+.nh-intro[data-scene="story"] .nh-book__interior,
+.nh-intro[data-scene="invitation"] .nh-book__interior {
+  opacity: 1;
+}
+
+.nh-intro[data-scene="story"] .nh-book__interior,
+.nh-intro[data-scene="invitation"] .nh-book__interior {
+  pointer-events: auto;
+}
+
+/* Durante la primera mitad de la apertura ocultamos la mitad izquierda del bloque interior
+   para que nada asome por detrás del lomo mientras la cubierta se levanta */
+.nh-intro[data-scene="closed"] .nh-book__interior,
+.nh-intro[data-scene="opening"] .nh-book__interior {
+  clip-path: inset(0 0 0 50%);
+}
+
+.nh-intro[data-scene="opening"].is-cover-past-half .nh-book__interior {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Cantos apilados laterales una vez el libro está abierto */
+.nh-book__open-edge {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  width: 11px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.nh-book__open-edge--left {
+  left: -8px;
+  border-radius: 6px 0 0 6px;
+  background:
+    linear-gradient(90deg, rgba(91, 62, 38, 0.25) 0%, rgba(91, 62, 38, 0.04) 55%, rgba(91, 62, 38, 0.14) 100%),
+    repeating-linear-gradient(90deg, #FFFCEF 0 1.4px, rgba(121, 86, 56, 0.24) 1.4px 2.1px, #F6E9C6 2.1px 3.4px);
+  border-left: 1px solid rgba(121, 86, 56, 0.34);
+}
+
+.nh-book__open-edge--right {
+  right: -8px;
+  border-radius: 0 6px 6px 0;
+  background:
+    linear-gradient(270deg, rgba(91, 62, 38, 0.25) 0%, rgba(91, 62, 38, 0.04) 55%, rgba(91, 62, 38, 0.14) 100%),
+    repeating-linear-gradient(90deg, #F6E9C6 0 1.4px, rgba(121, 86, 56, 0.24) 1.4px 2.1px, #FFFCEF 2.1px 3.4px);
+  border-right: 1px solid rgba(121, 86, 56, 0.34);
+}
+
+.nh-book__paper {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-ivory);
+  border: 1px solid rgba(121, 86, 56, 0.32);
+  border-radius: 9px;
+  box-shadow:
+    0 3px 0 -1px #FDF5DC,
+    0 3px 0 0 rgba(121, 86, 56, 0.24),
+    0 6px 0 -1px #F3E5BE,
+    0 6px 0 0 rgba(121, 86, 56, 0.20),
+    0 12px 24px rgba(72, 48, 28, 0.16);
+  transform-style: preserve-3d;
+  overflow: visible;
+}
+
+html.has-asset-tex-paper-folded .nh-book__paper {
+  background-image:
+    linear-gradient(rgba(255, 252, 239, 0.72), rgba(255, 252, 239, 0.78)),
+    var(--texture-paper-folded);
+  background-size: auto, cover;
+  background-position: center, center;
+}
+
+/* Depresión orgánica del lomo central */
+.nh-book__spine-valley {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 68px;
+  transform: translateX(-50%);
+  z-index: 8;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 22px 12px at 50% 0%, rgba(91, 62, 38, 0.26) 0%, transparent 100%),
+    radial-gradient(ellipse 22px 14px at 50% 100%, rgba(91, 62, 38, 0.24) 0%, transparent 100%),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(121, 86, 56, 0.04) 20%,
+      rgba(105, 72, 43, 0.12) 38%,
+      rgba(86, 58, 34, 0.22) 48%,
+      rgba(74, 49, 28, 0.26) 49.6%,
+      rgba(255, 250, 232, 0.24) 50.8%,
+      rgba(86, 58, 34, 0.20) 53.5%,
+      rgba(105, 72, 43, 0.09) 66%,
+      transparent 100%
+    );
+}
+
+/* Sombra dinámica proyectada por la tapa al abrirse sobre las hojas */
+.nh-book__open-cast-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(90deg, rgba(64, 42, 24, 0.44) 0%, rgba(64, 42, 24, 0.18) 46%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+
+/* ==========================================================================
+   MAQUETACIÓN DE PÁGINAS DOBLES (ESCENA 3 Y ESCENA 4)
+   ========================================================================== */
+.nh-spread {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.nh-spread::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 50%;
+  width: 0;
+  border-left: 1.2px dashed rgba(121, 86, 56, 0.20);
+  pointer-events: none;
+  z-index: 9;
+}
+
+.nh-page {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.1rem, 2.4vh, 1.75rem) clamp(1.15rem, 2.2vw, 1.85rem) clamp(0.85rem, 1.8vh, 1.25rem);
+  overflow: hidden;
+}
+
+.nh-page--left {
+  padding-right: clamp(1.5rem, 2.8vw, 2.3rem);
+  background-image: linear-gradient(
+    90deg,
+    rgba(121, 86, 56, 0.07) 0%,
+    rgba(255, 252, 239, 0.18) 12%,
+    rgba(255, 252, 239, 0.28) 44%,
+    rgba(105, 72, 43, 0.08) 91%,
+    rgba(82, 54, 30, 0.17) 100%
+  );
+}
+
+.nh-page--right {
+  padding-left: clamp(1.5rem, 2.8vw, 2.3rem);
+  background-image: linear-gradient(
+    90deg,
+    rgba(82, 54, 30, 0.17) 0%,
+    rgba(105, 72, 43, 0.08) 9%,
+    rgba(255, 252, 239, 0.28) 56%,
+    rgba(255, 252, 239, 0.18) 88%,
+    rgba(121, 86, 56, 0.07) 100%
+  );
+}
+
+.nh-page__floral-corner {
+  position: absolute;
+  width: clamp(72px, 24%, 118px);
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nh-page__floral-corner--tl {
+  top: 4px;
+  left: 4px;
+}
+
+.nh-page__floral-corner--br {
+  bottom: 4px;
+  right: 4px;
+  transform: rotate(180deg);
+}
+
+.nh-page__sparkle-tr {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  width: 34px;
+  opacity: 0.74;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.nh-page__folio {
+  margin-top: auto;
+  padding-top: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--font-hand);
+  font-size: 0.88rem;
+  color: var(--color-brown-muted);
+  position: relative;
+  z-index: 6;
+  transition: opacity 480ms ease;
+}
+
+.nh-intro[data-scene="opening"] .nh-page__folio,
+.nh-intro[data-scene="opening"] .nh-page__sparkle-tr,
+.nh-intro[data-scene="opening"] .sketch-corner {
+  opacity: 0;
+}
+
+.nh-page__folio--left  { justify-content: flex-start; }
+.nh-page__folio--right { justify-content: flex-end; }
+
+/* Evitar solape de «Pág. IV» con las flores de esquina inferior derecha en Escena 4 */
+.nh-page--invite .nh-page__folio--right {
+  justify-content: center;
+}
+
+/* ==========================================================================
+   ESCENA 3 — PÁGINA IZQUIERDA: LA HISTORIA DE LOS TRES MOSQUETEROS
+   ========================================================================== */
+.nh-story-copy {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: clamp(0.45rem, 1.2vh, 0.82rem);
+}
+
+.nh-story-kicker {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.nh-kicker-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.85rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-butter);
+  border: 1.3px dashed rgba(121, 86, 56, 0.36);
+  font-family: var(--font-hand);
+  font-size: 0.92rem;
+  color: var(--color-brown-deep);
+}
+
+.nh-story-stamp {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  transform: rotate(8deg);
+  opacity: 0.88;
+  pointer-events: none;
+}
+
+.nh-story-title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: clamp(1.75rem, 3vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1.03;
+  color: var(--color-brown-deep);
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.nh-ink-underline {
+  width: min(86%, 245px);
+  height: 11px;
+  overflow: visible;
+}
+
+.nh-ink-underline path {
+  fill: none;
+  stroke: #B88B4A;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 310;
+  stroke-dashoffset: 310;
+  transition: stroke-dashoffset 1150ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
+}
+
+.nh-story-title.is-revealed .nh-ink-underline path {
+  stroke-dashoffset: 0;
+}
+
+.nh-story-paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.3vh, 0.85rem);
+}
+
+.nh-story-p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 1.25vw, 0.98rem);
+  line-height: 1.62;
+  color: var(--color-brown);
+}
+
+.nh-story-trio-line {
+  margin: 0.05rem 0;
+  font-family: var(--font-script);
+  font-size: clamp(1.45rem, 2.3vw, 1.92rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-brown-deep);
+  letter-spacing: 0.015em;
+}
+
+.nh-story-footer-ornament {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.15rem;
+}
+
+.nh-story-trail {
+  width: clamp(96px, 42%, 148px);
+  height: auto;
+  opacity: 0.72;
+}
+
+.nh-story-mini-heart {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  transform: rotate(10deg);
+}
+
+/* Revelación progresiva en tinta cálida (nítida y sin crear contextos 3D con blur que bloqueen clics) */
+.nh-reveal-item,
+.nh-inv-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 660ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nh-reveal-item.is-revealed,
+.nh-inv-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   ESCENA 3 — PÁGINA DERECHA: LOS TRES PROTAGONISTAS + ESCRITURA MANUSCRITA
+   ========================================================================== */
+.nh-protagonists-wrap {
+  position: relative;
+  z-index: 4;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.45rem, 1.2vh, 0.8rem);
+}
+
+.nh-protagonists-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: var(--font-hand);
+  font-size: clamp(0.95rem, 1.45vw, 1.12rem);
+  color: var(--color-brown-muted);
+}
+
+.nh-mini-doodle {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+/* Composición triangular de los tres mosqueteros (2 arriba + 1 abajo centrada) */
+.nh-protagonists-triad {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  gap: clamp(0.55rem, 1.4vh, 0.9rem) clamp(0.65rem, 1.6vw, 1.15rem);
+  align-items: center;
+  justify-items: center;
+  padding: 0.35rem 0.25rem;
+}
+
+.nh-triad-connector {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 720ms ease;
+}
+
+.nh-triad-connector.is-visible {
+  opacity: 1;
+}
+
+.nh-triad-connector path {
+  stroke: rgba(121, 86, 56, 0.28);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 5;
+  stroke-linecap: round;
+}
+
+.nh-protagonist {
+  position: relative;
+  z-index: 3;
+  width: clamp(118px, 14.5vw, 152px);
+  opacity: 0;
+  transform: translateY(16px) scale(0.94) rotate(var(--card-tilt, 0deg));
+  transition:
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nh-protagonist--huascar {
+  --card-tilt: -2.6deg;
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.nh-protagonist--jalima {
+  --card-tilt: 2.4deg;
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.nh-protagonist--melanie {
+  --card-tilt: -1.2deg;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.nh-protagonist.is-shown {
+  opacity: 1;
+  transform: translateY(0) scale(1) rotate(var(--card-tilt, 0deg));
+}
+
+/* Cinta washi artesanal fijando cada composición */
+.nh-protagonist__tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 66px;
+  height: 22px;
+  transform: translateX(-50%) rotate(-4deg);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 2px 4px rgba(121, 86, 56, 0.14));
+}
+
+.nh-protagonist__tape--yellow { background-color: rgba(247, 228, 161, 0.85); }
+.nh-protagonist__tape--pink   { background-color: rgba(248, 215, 218, 0.88); transform: translateX(-50%) rotate(4deg); }
+.nh-protagonist__tape--sage   { background-color: rgba(183, 201, 168, 0.86); transform: translateX(-50%) rotate(-2deg); }
+
+html.has-asset-washi-yellow .nh-protagonist__tape--yellow { background-color: transparent; background-image: var(--deco-washi-yellow); }
+html.has-asset-washi-pink .nh-protagonist__tape--pink     { background-color: transparent; background-image: var(--deco-washi-pink); }
+html.has-asset-washi-sage .nh-protagonist__tape--sage     { background-color: transparent; background-image: var(--deco-washi-sage); }
+
+/* Marco Polaroid individual de cada protagonista */
+.nh-protagonist__polaroid {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200 / 1400;
+  background-color: var(--color-ivory);
+  border: 1.3px solid var(--color-brown-line);
+  border-radius: 6px;
+  box-shadow: 0 8px 18px rgba(91, 62, 38, 0.14), 0 2px 5px rgba(91, 62, 38, 0.08);
+}
+
+html.has-asset-frame-butter .nh-protagonist__polaroid--butter,
+html.has-asset-frame-pink .nh-protagonist__polaroid--pink,
+html.has-asset-frame-classic .nh-protagonist__polaroid--classic {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 7px 14px rgba(91, 62, 38, 0.15));
+}
+
+.nh-protagonist__frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html.has-asset-frame-butter .nh-protagonist__polaroid--butter .nh-protagonist__frame   { background-image: var(--frame-polaroid-butter); }
+html.has-asset-frame-pink .nh-protagonist__polaroid--pink .nh-protagonist__frame       { background-image: var(--frame-polaroid-pink); }
+html.has-asset-frame-classic .nh-protagonist__polaroid--classic .nh-protagonist__frame { background-image: var(--frame-polaroid-classic); }
+
+.nh-protagonist__window {
+  position: absolute;
+  top: 6.9%;
+  left: 8%;
+  right: 8%;
+  bottom: 21.5%;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--color-cream-soft);
+  z-index: 2;
+}
+
+/* Fotografía real del protagonista (si existe en el sistema) con revelado fotográfico suave */
+.nh-protagonist__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: sepia(0.32) contrast(0.92) brightness(1.06);
+  transform: scale(1.06);
+  transition: filter 1100ms ease 180ms, transform 1200ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+
+.nh-protagonist.is-shown .nh-protagonist__photo {
+  filter: sepia(0.03) contrast(1) brightness(1);
+  transform: scale(1);
+}
+
+/* Composición ilustrada artesanal cuando no hay fotografía dedicada (jamás foto falsa) */
+.nh-protagonist__art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.nh-protagonist__art--butter {
+  background: radial-gradient(circle at 38% 34%, #FFFCEF 0%, #FEF4CD 54%, #F5DF98 100%);
+}
+
+.nh-protagonist__art--pink {
+  background: radial-gradient(circle at 38% 34%, #FFFCEF 0%, #FCE9EC 54%, #F5CCD1 100%);
+}
+
+.nh-protagonist__art--sage {
+  background: radial-gradient(circle at 38% 34%, #FFFCEF 0%, #ECF2E6 54%, #CFE0C1 100%);
+}
+
+.nh-protagonist__wreath {
+  position: absolute;
+  width: 82%;
+  height: 82%;
+  stroke: rgba(121, 86, 56, 0.42);
+  stroke-width: 1.5;
+  transform: scale(0.86) rotate(-14deg);
+  opacity: 0.45;
+  transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, opacity 800ms ease 140ms;
+}
+
+.nh-protagonist.is-shown .nh-protagonist__wreath {
+  transform: scale(1) rotate(0deg);
+  opacity: 0.92;
+}
+
+.nh-protagonist__monogram {
+  position: relative;
+  z-index: 3;
+  font-family: var(--font-script);
+  font-size: clamp(2.1rem, 3.2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-brown-deep);
+  text-shadow: 0 2px 0 rgba(255, 252, 239, 0.72);
+}
+
+.nh-protagonist__emblem {
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 2px 4px rgba(121, 86, 56, 0.14));
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 640ms ease 320ms, transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 320ms;
+}
+
+.nh-protagonist.is-shown .nh-protagonist__emblem {
+  opacity: 0.95;
+  transform: scale(1);
+}
+
+.nh-protagonist__emblem--tr { top: 6%; right: 6%; }
+.nh-protagonist__emblem--bl { bottom: 6%; left: 6%; }
+
+/* Pie de Polaroid + animación delicada de nombre escrito a mano en tinta */
+.nh-protagonist__caption {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 2.8%;
+  height: 18%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.nh-handwritten-name {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-script);
+  font-size: clamp(1.06rem, 1.55vw, 1.28rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--color-brown-deep);
+}
+
+.nh-handwritten-name__text {
+  display: inline-block;
+  clip-path: inset(0 100% 0 0);
+  opacity: 0.35;
+}
+
+.nh-handwritten-name__nib {
+  position: absolute;
+  top: 15%;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(239, 213, 128, 0.95) 0%, rgba(121, 86, 56, 0.65) 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(239, 213, 128, 0.85);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nh-protagonist.is-writing .nh-handwritten-name__text {
+  animation: nhWriteStroke 980ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.nh-protagonist.is-writing .nh-handwritten-name__nib {
+  animation: nhPenNibGlide 980ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+@keyframes nhWriteStroke {
+  0%   { clip-path: inset(0 100% 0 0); opacity: 0.45; }
+  12%  { opacity: 1; }
+  100% { clip-path: inset(0 0% 0 0); opacity: 1; }
+}
+
+@keyframes nhPenNibGlide {
+  0%   { left: 0%;   top: 42%; opacity: 0; }
+  8%   { left: 6%;   top: 28%; opacity: 0.95; }
+  35%  { left: 38%;  top: 56%; opacity: 0.9; }
+  68%  { left: 72%;  top: 26%; opacity: 0.85; }
+  92%  { left: 97%;  top: 48%; opacity: 0.7; }
+  100% { left: 102%; top: 44%; opacity: 0; }
+}
+
+/* Trazo caligráfico subrayado que se dibuja a mano tras el nombre */
+.nh-name-flourish {
+  width: 72%;
+  height: 8px;
+  margin-top: 1px;
+  overflow: visible;
+}
+
+.nh-name-flourish path {
+  stroke: rgba(154, 110, 62, 0.66);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-dasharray: 145;
+  stroke-dashoffset: 145;
+  transition: stroke-dashoffset 760ms cubic-bezier(0.22, 1, 0.36, 1) 460ms;
+}
+
+.nh-protagonist.is-writing .nh-name-flourish path {
+  stroke-dashoffset: 0;
+}
+
+/* Botón discreto de avance a la página de invitación */
+.nh-page-turn-cue,
+.nh-page-back-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 36px;
+  padding: 0.25rem 0.78rem;
+  border-radius: var(--radius-pill);
+  border: 1.3px dashed rgba(121, 86, 56, 0.38);
+  background-color: rgba(254, 244, 205, 0.82);
+  color: var(--color-brown-deep);
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: opacity 480ms ease, transform 220ms var(--ease-soft), background-color 180ms ease;
+}
+
+.nh-page-turn-cue {
+  opacity: 0;
+  transform: translateX(-6px);
+  pointer-events: none;
+}
+
+.nh-page-turn-cue.is-ready {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.nh-page-turn-cue:hover,
+.nh-page-back-cue:hover {
+  background-color: var(--color-butter);
+  transform: translateY(-1px);
+}
+
+.nh-page-back-cue--mobile {
+  display: none;
+}
+
+/* ==========================================================================
+   ESCENA 4: LA INVITACIÓN A ENTRAR
+   ========================================================================== */
+.nh-page--keepsake {
+  align-items: center;
+  justify-content: center;
+}
+
+.nh-keepsake-collage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nh-keepsake-watermark {
+  position: absolute;
+  width: clamp(170px, 66%, 245px);
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.nh-keepsake-card {
+  position: relative;
+  z-index: 3;
+  width: min(92%, 296px);
+  padding: 1.35rem 0.95rem 1.1rem;
+  background: linear-gradient(180deg, rgba(255, 252, 239, 0.95) 0%, rgba(254, 244, 205, 0.86) 100%);
+  border: 1.4px solid rgba(121, 86, 56, 0.28);
+  border-radius: 14px 17px 15px 13px;
+  box-shadow: 0 12px 26px rgba(91, 62, 38, 0.13), 0 2px 6px rgba(91, 62, 38, 0.08);
+  transform: rotate(-1.4deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+}
+
+.nh-keepsake-tape {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 88px;
+  height: 28px;
+  transform: translateX(-50%) rotate(2.5deg);
+  background-color: rgba(247, 228, 161, 0.82);
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+html.has-asset-washi-pink .nh-keepsake-tape {
+  background-color: transparent;
+  background-image: var(--deco-washi-pink);
+}
+
+.nh-keepsake-bouquet {
+  width: clamp(92px, 38%, 126px);
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 10px rgba(121, 86, 56, 0.14));
+}
+
+.nh-keepsake-ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 0.36rem 1.3rem 0.5rem;
+  font-family: var(--font-script);
+  font-size: clamp(1rem, 1.45vw, 1.22rem);
+  font-weight: 700;
+  color: var(--color-brown-deep);
+  background-color: var(--color-butter);
+  border-radius: var(--radius-pill);
+}
+
+html.has-asset-friendship-ribbon .nh-keepsake-ribbon {
+  background-color: transparent;
+  background-image: var(--deco-friendship-ribbon);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  padding: 0.58rem 2.35rem 0.82rem;
+  min-width: min(98%, 264px);
+}
+
+.nh-keepsake-caption {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.96rem;
+  color: var(--color-brown-muted);
+}
+
+.nh-keepsake-stamp {
+  position: absolute;
+  top: 10%;
+  right: 6%;
+  width: 56px;
+  transform: rotate(9deg);
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nh-keepsake-envelope {
+  position: absolute;
+  bottom: 8%;
+  left: 6%;
+  width: 58px;
+  transform: rotate(-11deg);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.nh-keepsake-butterfly {
+  position: absolute;
+  top: 16%;
+  left: 8%;
+  width: 40px;
+  transform: rotate(-12deg);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 4;
+  animation: nhButterflyFloat 5.4s ease-in-out infinite alternate;
+}
+
+/* Página derecha de invitación */
+.nh-page--invite {
+  justify-content: center;
+}
+
+.nh-invite-inner {
+  position: relative;
+  z-index: 5;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(0.6rem, 1.6vh, 1.05rem);
+  padding: 0.4rem 0.25rem;
+}
+
+.nh-invite-emblem-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.nh-invite-mobile-bouquet {
+  display: none;
+  width: 66px;
+  height: auto;
+}
+
+.nh-invite-heart {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(121, 86, 56, 0.14));
+}
+
+.nh-invite-sparkle {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.nh-invite-quote {
+  margin: 0;
+  max-width: 34ch;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.48vw, 1.12rem);
+  line-height: 1.66;
+  color: var(--color-brown);
+}
+
+.nh-invite-divider {
+  color: var(--color-brown);
+  opacity: 0.82;
+}
+
+.nh-invite-question {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.06;
+  color: var(--color-brown-deep);
+}
+
+/* Botón artesanal principal: «Abrir nuestra historia →» */
+.nh-intro-enter-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.58rem;
+  min-height: 54px;
+  padding: 0.85rem 1.85rem;
+  border-radius: 14px 18px 16px 13px;
+  border: 2px solid var(--color-brown-deep);
+  background: linear-gradient(180deg, #FDF0BC 0%, var(--color-butter) 56%, var(--color-gold) 100%);
+  color: var(--color-brown-deep);
+  font-family: var(--font-hand);
+  font-size: clamp(1.12rem, 1.7vw, 1.28rem);
+  letter-spacing: 0.025em;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 252, 239, 0.45),
+    0 4px 0 rgba(91, 62, 38, 0.34),
+    0 12px 26px rgba(91, 62, 38, 0.20);
+  transition: transform 200ms var(--ease-soft), box-shadow 200ms var(--ease-soft), background 220ms ease;
+}
+
+.nh-intro-enter-btn::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1.2px dashed rgba(121, 86, 56, 0.36);
+  border-radius: 10px 14px 12px 9px;
+  pointer-events: none;
+}
+
+.nh-intro-enter-btn__sheen {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  width: 38%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 252, 239, 0.56) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  animation: nhButtonSheen 4.4s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+
+@keyframes nhButtonSheen {
+  0%, 62% { left: -45%; }
+  100%    { left: 125%; }
+}
+
+.nh-intro-enter-btn__arrow {
+  display: inline-block;
+  transition: transform 200ms var(--ease-soft);
+}
+
+.nh-intro-enter-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 252, 239, 0.6),
+    0 6px 0 rgba(91, 62, 38, 0.34),
+    0 16px 32px rgba(91, 62, 38, 0.24);
+}
+
+.nh-intro-enter-btn:hover .nh-intro-enter-btn__arrow {
+  transform: translateX(4px);
+}
+
+.nh-intro-enter-btn:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 252, 239, 0.45),
+    0 1.5px 0 rgba(91, 62, 38, 0.34),
+    0 6px 14px rgba(91, 62, 38, 0.16);
+}
+
+/* ==========================================================================
+   PIE DISCRETO DE LA INTRODUCCIÓN (SUSURRO + PUNTOS DE ESCENA)
+   ========================================================================== */
+.nh-intro__footer {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  pointer-events: none;
+}
+
+.nh-intro__hint {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.94rem;
+  color: var(--color-brown-muted);
+  opacity: 0.86;
+  transition: opacity 320ms ease;
+}
+
+.nh-intro__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.nh-intro__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: rgba(121, 86, 56, 0.25);
+  border: 1px solid rgba(121, 86, 56, 0.35);
+  transition: width 320ms var(--ease-soft), background-color 320ms ease;
+}
+
+.nh-intro__dot.is-active {
+  width: 22px;
+  border-radius: 99px;
+  background-color: var(--color-brown);
+}
+
+/* Guarda interior usada por el motor Page-Curl en el giro de apertura */
+.nh-intro-flyleaf {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.6rem;
+  text-align: center;
+  background-color: #FCF4D9;
+  background-image:
+    radial-gradient(circle at 50% 45%, rgba(255, 252, 239, 0.72) 0%, transparent 72%),
+    repeating-linear-gradient(to bottom, transparent 0 31px, rgba(121, 86, 56, 0.06) 31px 32px);
+}
+
+.nh-intro-flyleaf__logo {
+  width: 76px;
+  height: 76px;
+  opacity: 0.56;
+}
+
+.nh-intro-flyleaf__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: 1.95rem;
+  font-weight: 700;
+  color: rgba(91, 62, 38, 0.72);
+}
+
+.nh-intro-flyleaf__sub {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.98rem;
+  color: rgba(121, 86, 56, 0.58);
+}
+
+/* Enlace discreto en el pie de página global para revivir la introducción bajo demanda */
+.nh-replay-intro-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-hand);
+  font-size: 1.04rem;
+  color: var(--color-brown-deep);
+  text-decoration: underline;
+  text-decoration-color: rgba(121, 86, 56, 0.38);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nh-replay-intro-btn:hover {
+  color: var(--color-brown);
+  text-decoration-color: var(--color-brown);
+}
+
+/* ==========================================================================
+   MODO PANTALLA VERTICAL / MÓVIL ANDROID (data-layout="single", < 860px)
+   - Mantiene sensación física de libro cerrado, lomo, grosor y apertura real
+   - Evita recortes, desbordamientos y columnas diminutas ilegibles
+   ========================================================================== */
+.nh-intro[data-layout="single"] {
+  --ib-page-w: min(90vw, 400px);
+  --ib-page-h: min(76dvh, 595px);
+  --ib-depth: 20px;
+}
+
+.nh-intro[data-layout="single"] .nh-intro__stage {
+  perspective: 1650px;
+}
+
+.nh-intro[data-layout="single"] .nh-intro__book-rig {
+  width: var(--ib-page-w);
+  height: var(--ib-page-h);
+  transform: translateX(0) rotateX(4.5deg) rotateY(9.5deg) rotateZ(-0.6deg);
+}
+
+.nh-intro[data-layout="single"][data-scene="closed"] .nh-intro__book-rig {
+  animation: nhClosedBookEntranceSingle 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nhClosedBookEntranceSingle {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) rotateX(8deg) rotateY(14deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateX(4.5deg) rotateY(9.5deg) rotateZ(-0.6deg) scale(1);
+  }
+}
+
+.nh-intro[data-layout="single"] .nh-book__backboard--left {
+  display: none;
+}
+
+.nh-intro[data-layout="single"] .nh-book__backboard--right {
+  left: -3px;
+  width: calc(100% + 7px);
+}
+
+.nh-intro[data-layout="single"] .nh-book__spine-3d {
+  left: 0;
+}
+
+.nh-intro[data-layout="single"] .nh-book__bottomedge {
+  left: 4px;
+}
+
+.nh-intro[data-layout="single"] .nh-book__ribbon-tail {
+  left: 44px;
+}
+
+.nh-intro[data-layout="single"] .nh-book__cover-hinge {
+  left: 0;
+  width: 100%;
+}
+
+.nh-intro[data-layout="single"] .nh-book__interior {
+  inset: 1px 2px 3px 2px;
+  clip-path: none !important;
+}
+
+.nh-intro[data-layout="single"] .nh-book__open-edge--left,
+.nh-intro[data-layout="single"] .nh-book__spine-valley,
+.nh-intro[data-layout="single"] .nh-spread::after {
+  display: none;
+}
+
+.nh-intro[data-layout="single"] .nh-book__open-cast-shadow {
+  left: 0;
+  width: 100%;
+  border-radius: 8px;
+}
+
+.nh-intro[data-layout="single"] .nh-book__paper {
+  border-left: 7px solid #8D6644;
+  border-radius: 6px 15px 15px 6px;
+}
+
+.nh-intro[data-layout="single"] .nh-spread {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nh-intro[data-layout="single"] .nh-page {
+  padding: 0.9rem 0.95rem 0.7rem;
+  background-image: linear-gradient(90deg, rgba(91, 62, 38, 0.12) 0%, transparent 18px);
+  overflow: visible;
+}
+
+.nh-intro[data-layout="single"] .nh-page--left {
+  border-bottom: 1.3px dashed rgba(121, 86, 56, 0.24);
+  padding-bottom: 0.72rem;
+}
+
+.nh-intro[data-layout="single"] .nh-page__folio--left,
+.nh-intro[data-layout="single"] .nh-story-footer-ornament,
+.nh-intro[data-layout="single"] .nh-page__floral-corner--tl,
+.nh-intro[data-layout="single"] .nh-triad-connector {
+  display: none;
+}
+
+.nh-intro[data-layout="single"] .nh-story-copy {
+  gap: 0.36rem;
+}
+
+.nh-intro[data-layout="single"] .nh-story-stamp {
+  width: 30px;
+  height: 30px;
+}
+
+.nh-intro[data-layout="single"] .nh-story-title {
+  font-size: clamp(1.52rem, 6.2vw, 1.9rem);
+}
+
+.nh-intro[data-layout="single"] .nh-story-paragraphs {
+  gap: 0.36rem;
+}
+
+.nh-intro[data-layout="single"] .nh-story-p {
+  font-size: clamp(0.79rem, 3.4vw, 0.88rem);
+  line-height: 1.46;
+}
+
+.nh-intro[data-layout="single"] .nh-story-trio-line {
+  font-size: clamp(1.26rem, 5vw, 1.48rem);
+}
+
+/* 3 Polaroids en abanico horizontal limpio y muy legible en Android vertical */
+.nh-intro[data-layout="single"] .nh-protagonists-wrap {
+  gap: 0.85rem;
+  justify-content: center;
+}
+
+.nh-intro[data-layout="single"] .nh-protagonists-triad {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto;
+  gap: 0.5rem;
+  padding: 0.5rem 0.1rem 0.25rem;
+}
+
+.nh-intro[data-layout="single"] .nh-protagonist {
+  width: 100%;
+  max-width: 118px;
+}
+
+.nh-intro[data-layout="single"] .nh-protagonist--huascar { grid-column: 1; grid-row: 1; --card-tilt: -2.4deg; }
+.nh-intro[data-layout="single"] .nh-protagonist--jalima  { grid-column: 2; grid-row: 1; --card-tilt: 1.5deg; margin-top: -8px; }
+.nh-intro[data-layout="single"] .nh-protagonist--melanie { grid-column: 3; grid-row: 1; --card-tilt: 2.3deg; }
+
+.nh-intro[data-layout="single"] .nh-protagonist__tape {
+  width: 48px;
+  height: 16px;
+  top: -8px;
+}
+
+.nh-intro[data-layout="single"] .nh-protagonist__monogram {
+  font-size: 1.75rem;
+}
+
+.nh-intro[data-layout="single"] .nh-handwritten-name {
+  font-size: clamp(0.86rem, 3.3vw, 1.02rem);
+  letter-spacing: 0.04em;
+}
+
+.nh-intro[data-layout="single"] .nh-page__folio--right {
+  justify-content: space-between;
+  padding-top: 0.45rem;
+}
+
+/* Escena 4 en vertical: centrada, emotiva y sin recortes */
+.nh-intro[data-layout="single"] .nh-spread--invitation {
+  grid-template-rows: 1fr;
+}
+
+.nh-intro[data-layout="single"] .nh-page--keepsake {
+  display: none;
+}
+
+.nh-intro[data-layout="single"] .nh-invite-mobile-bouquet {
+  display: block;
+}
+
+.nh-intro[data-layout="single"] .nh-invite-quote {
+  font-size: clamp(0.95rem, 3.9vw, 1.08rem);
+}
+
+.nh-intro[data-layout="single"] .nh-invite-question {
+  font-size: clamp(1.85rem, 7vw, 2.3rem);
+}
+
+.nh-intro[data-layout="single"] .nh-page-back-cue--mobile {
+  display: inline-flex;
+  margin-top: 0.2rem;
+}
+
+/* Portada ajustada en pantallas pequeñas */
+@media (max-width: 480px) {
+  .nh-intro__topbar {
+    padding-left: 48px;
+  }
+  .nh-intro__music-hint {
+    display: none;
+  }
+  .nh-cover-face--front {
+    padding: 1.1rem 1rem 1.1rem 1.75rem;
+  }
+  .nh-cover__title {
+    font-size: clamp(2rem, 8.8vw, 2.55rem);
+  }
+  .nh-cover__subtitle {
+    font-size: 0.86rem;
+  }
+}
+
+/* ==========================================================================
+   MODO ANDROID HORIZONTAL (LANDSCAPE EN PANTALLAS BAJAS <= 520px)
+   ========================================================================== */
+@media (max-height: 540px) and (min-width: 560px) {
+  .nh-intro {
+    --ib-page-h: min(69dvh, 294px);
+    --ib-page-w: min(42vw, calc(var(--ib-page-h) * 1.12));
+    --ib-depth: 16px;
+    padding: 6px 14px 6px;
+  }
+
+  .nh-book__ribbon-tail,
+  .nh-intro[data-scene="story"] .nh-book__ribbon-tail,
+  .nh-intro[data-scene="invitation"] .nh-book__ribbon-tail {
+    height: 16px;
+    bottom: -9px;
+    width: 16px;
+  }
+
+  .nh-intro__topbar {
+    min-height: 36px;
+  }
+
+  .nh-intro__skip {
+    min-height: 34px;
+    padding: 0.22rem 0.72rem;
+    font-size: 0.84rem;
+  }
+
+  .nh-intro__footer {
+    min-height: 26px;
+    gap: 0.18rem;
+  }
+
+  .nh-intro__hint {
+    font-size: 0.8rem;
+  }
+
+  .nh-cover-face--front {
+    padding: 0.7rem 0.85rem 0.7rem 1.55rem;
+  }
+
+  .nh-cover__medallion {
+    width: 62px;
+  }
+
+  .nh-cover__plate {
+    padding: 0.45rem 0.65rem;
+  }
+
+  .nh-cover__title {
+    font-size: 1.75rem;
+  }
+
+  .nh-cover__subtitle {
+    font-size: 0.74rem;
+  }
+
+  .nh-cover__flowers {
+    width: 72px;
+  }
+
+  .nh-cover__stamp {
+    width: 38px;
+    top: 14px;
+    right: 14px;
+  }
+
+  .nh-page {
+    padding: 0.6rem 0.95rem 0.45rem;
+  }
+
+  .nh-page--left  { padding-right: 1.2rem; }
+  .nh-page--right { padding-left: 1.2rem; }
+
+  .nh-story-copy {
+    gap: 0.24rem;
+  }
+
+  .nh-kicker-pill {
+    font-size: 0.76rem;
+    padding: 0.12rem 0.58rem;
+  }
+
+  .nh-story-stamp,
+  .nh-story-footer-ornament,
+  .nh-page__floral-corner {
+    display: none;
+  }
+
+  .nh-story-title {
+    font-size: 1.38rem;
+  }
+
+  .nh-story-paragraphs {
+    gap: 0.26rem;
+  }
+
+  .nh-story-p {
+    font-size: 0.72rem;
+    line-height: 1.38;
+  }
+
+  .nh-story-trio-line {
+    font-size: 1.12rem;
+  }
+
+  .nh-protagonists-head {
+    font-size: 0.82rem;
+  }
+
+  .nh-protagonists-triad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 0.4rem;
+  }
+
+  .nh-protagonist {
+    width: 100%;
+    max-width: 96px;
+  }
+
+  .nh-protagonist--huascar { grid-column: 1; grid-row: 1; }
+  .nh-protagonist--jalima  { grid-column: 2; grid-row: 1; }
+  .nh-protagonist--melanie { grid-column: 3; grid-row: 1; }
+
+  .nh-triad-connector { display: none; }
+  .nh-protagonist__monogram { font-size: 1.45rem; }
+  .nh-handwritten-name { font-size: 0.82rem; }
+  .nh-protagonist__tape { width: 42px; height: 14px; top: -7px; }
+
+  .nh-keepsake-card {
+    padding: 0.55rem 0.55rem;
+    width: min(94%, 236px);
+  }
+
+  .nh-keepsake-bouquet { width: 56px; }
+  .nh-keepsake-ribbon { font-size: 0.84rem; padding: 0.36rem 1.45rem 0.5rem; min-width: min(98%, 212px); }
+  .nh-keepsake-caption { font-size: 0.78rem; }
+  .nh-keepsake-stamp, .nh-keepsake-envelope { width: 38px; }
+
+  .nh-invite-inner { gap: 0.35rem; }
+  .nh-invite-quote { font-size: 0.78rem; line-height: 1.4; }
+  .nh-invite-question { font-size: 1.45rem; }
+  .nh-intro-enter-btn { min-height: 40px; padding: 0.48rem 1.2rem; font-size: 0.96rem; }
+  .nh-page__folio { font-size: 0.76rem; padding-top: 0.18rem; }
+  .nh-page-turn-cue, .nh-page-back-cue { min-height: 28px; font-size: 0.8rem; padding: 0.14rem 0.56rem; }
+}
+
+/* ==========================================================================
+   VERSIÓN ABREVIADA Y ACCESIBLE PARA prefers-reduced-motion: reduce
+   ========================================================================== */
+.nh-intro__reduced {
+  display: none;
+  position: relative;
+  z-index: 20;
+  flex: 1;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 0;
+  overflow-y: auto;
+}
+
+.nh-reduced-card {
+  width: min(94vw, 620px);
+  padding: clamp(1.3rem, 3.2vw, 2.2rem);
+  background-color: rgba(255, 252, 239, 0.96);
+  border: 2px solid rgba(121, 86, 56, 0.38);
+  border-radius: 18px 22px 20px 16px;
+  box-shadow: 0 18px 42px rgba(72, 48, 28, 0.18);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.nh-reduced-card__emblem {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.nh-reduced-card__kicker {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 0.95rem;
+  color: var(--color-brown-muted);
+}
+
+.nh-reduced-card__title {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: clamp(2.2rem, 5vw, 3rem);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-brown-deep);
+}
+
+.nh-reduced-card__sub {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--color-brown);
+}
+
+.nh-reduced-card__story {
+  margin: 0.25rem 0;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  line-height: 1.62;
+  color: var(--color-brown);
+  max-width: 52ch;
+}
+
+.nh-reduced-trio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin: 0.15rem 0;
+}
+
+.nh-reduced-pill {
+  padding: 0.3rem 0.95rem;
+  border-radius: var(--radius-pill);
+  border: 1.4px solid var(--color-brown-line);
+  font-family: var(--font-script);
+  font-size: 1.32rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-brown-deep);
+}
+
+.nh-reduced-pill--butter { background-color: var(--color-butter); }
+.nh-reduced-pill--pink   { background-color: var(--color-pink); }
+.nh-reduced-pill--sage   { background-color: #DCE6D3; }
+
+.nh-reduced-card__quote {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  color: var(--color-brown);
+  max-width: 48ch;
+}
+
+.nh-reduced-card__question {
+  margin: 0;
+  font-family: var(--font-script);
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--color-brown-deep);
+}
+
+.nh-reduced-actions {
+  margin-top: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nh-intro__motes,
+  .nh-intro__stage,
+  .nh-intro__footer {
+    display: none !important;
+  }
+  .nh-intro__reduced {
+    display: flex !important;
+  }
+  .nh-intro__sunbeam,
+  .nh-cover__sheen,
+  .nh-cover__butterfly,
+  .nh-keepsake-butterfly,
+  .nh-intro-enter-btn__sheen {
+    animation: none !important;
+  }
+}
